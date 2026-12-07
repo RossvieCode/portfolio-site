@@ -451,12 +451,12 @@
     if (tr) download(tr, $('menu-download'));
   });
 
-  // "With Carty": a short leading word is set small in italic, the rest heavy.
+  // "With Carty": a short leading word in steel, the rest in white, same face.
   function paintTitle(title) {
     const h1 = $('room-title');
     h1.replaceChildren();
     const m = /^(\S{1,5})\s+(.+)$/.exec(title.trim());
-    if (m) h1.append(el('span', 'mt-lead', m[1].toLowerCase()), ' ', el('span', 'mt-main', m[2]));
+    if (m) h1.append(el('span', 'mt-lead', m[1]), ' ', el('span', 'mt-main', m[2]));
     else h1.append(el('span', 'mt-main', title));
     h1.setAttribute('aria-label', title);
   }

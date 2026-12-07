@@ -329,8 +329,8 @@ html[data-lang="en"] .lang-toggle::before { transform: translateX(100%); }
   position: relative;
   margin-inline: calc(50% - 50vw);
   min-height: clamp(320px, 86vw, 420px);
-  padding: calc(96px + env(safe-area-inset-top)) 24px 36px;
-  display: flex; align-items: flex-end; justify-content: center;
+  padding: calc(96px + env(safe-area-inset-top)) max(24px, calc(50vw - 440px)) 36px;
+  display: flex; align-items: flex-end; justify-content: flex-start;
   overflow: hidden; isolation: isolate;
 }
 .aurora {
@@ -365,20 +365,14 @@ html[data-lang="en"] .lang-toggle::before { transform: translateX(100%); }
 }
 .masthead-title {
   position: relative; margin: 0;
-  display: grid; justify-items: center; text-align: center;
+  display: grid; justify-items: start; text-align: left;
   font-family: var(--display); font-weight: 900; text-transform: uppercase;
   font-size: clamp(4.4rem, 24vw, 6rem); line-height: 0.84; letter-spacing: -0.005em;
   color: #f4f5f7; text-wrap: balance; overflow-wrap: anywhere;
   text-shadow: 0 10px 40px rgba(0, 0, 0, 0.45);
-  transform-origin: center bottom;
+  transform-origin: left bottom;
 }
-.mt-lead {
-  font-family: 'Playfair Display', Georgia, serif; font-style: italic; font-weight: 500;
-  text-transform: none; letter-spacing: 0;
-  font-size: 0.42em; line-height: 1; margin: 0 0 0.06em;
-  color: rgb(var(--accent-rgb));
-  color: color-mix(in oklab, rgb(var(--accent-rgb)) 70%, #fff);
-}
+.mt-lead { display: block; color: #8d949f; color: color-mix(in oklab, rgb(var(--accent-rgb)) 75%, #3c4048); }
 .mt-main { display: block; }
 @supports (animation-timeline: scroll()) {
   .masthead-title {
