@@ -157,7 +157,25 @@
       'listen.toast.unsaved': 'Removed from saved',
       'listen.toast.sent': 'Comment sent',
       'listen.toast.welcome': 'Welcome, {name}',
-      'listen.commentCount': '{n} comments'
+      'listen.commentCount': '{n} comments',
+      'listen.by': 'By {artist}',
+      'listen.credit': 'Mix & master · Ocompos',
+      'listen.shuffle': 'Shuffle',
+      'listen.more': 'More',
+      'listen.less': 'Less',
+      'listen.about': 'New music from {artist}, mixed and mastered by Ocompos. Headphones on if you can, and leave a comment right at the second: every note counts before the final version.',
+      'listen.total': '{tracks}, {m} min',
+      'listen.options': 'More options for {title}',
+      'listen.cancel': 'Cancel',
+      'listen.saveShort': 'Add to favourites',
+      'listen.unsaveShort': 'Remove from favourites',
+      'listen.commentShort': 'Comment',
+      'listen.downloadShort': 'Download',
+      'listen.toComments': 'Go to comments',
+      'listen.home': 'Ocompos portfolio',
+      'listen.pf.title': 'Mixed and mastered by Ocompos',
+      'listen.pf.body': 'Turning emotion into sound. Recording, mix and mastering: hear the rest of the work.',
+      'listen.pf.cta': 'See the portfolio'
     },
 
     fr: {
@@ -306,7 +324,25 @@
       'listen.toast.unsaved': 'Retiré de tes favoris',
       'listen.toast.sent': 'Commentaire envoyé',
       'listen.toast.welcome': 'Bienvenue, {name}',
-      'listen.commentCount': '{n} commentaires'
+      'listen.commentCount': '{n} commentaires',
+      'listen.by': 'By {artist}',
+      'listen.credit': 'Mix & master · Ocompos',
+      'listen.shuffle': 'Lecture aléatoire',
+      'listen.more': 'Plus',
+      'listen.less': 'Moins',
+      'listen.about': 'Le nouveau son de {artist}, mixé et masterisé par Ocompos. Mets un casque si tu peux, et laisse un commentaire à la seconde près : chaque retour compte avant la version finale.',
+      'listen.total': '{tracks}, {m} min',
+      'listen.options': 'Plus d’options pour {title}',
+      'listen.cancel': 'Annuler',
+      'listen.saveShort': 'Ajouter aux favoris',
+      'listen.unsaveShort': 'Retirer des favoris',
+      'listen.commentShort': 'Commenter',
+      'listen.downloadShort': 'Télécharger',
+      'listen.toComments': 'Aller aux commentaires',
+      'listen.home': 'Portfolio Ocompos',
+      'listen.pf.title': 'Mixé et masterisé par Ocompos',
+      'listen.pf.body': 'Transformer l’émotion en son. Enregistrement, mix et mastering : écoute le reste du travail.',
+      'listen.pf.cta': 'Voir le portfolio'
     }
   };
 

@@ -1,7 +1,8 @@
 /* ==========================================================================
    LISTENING ROOM — listen.html?p=<project-slug>
-   Name + 4-digit code → private tracklist, mini player, "now playing" sheet,
-   saves, downloads and per-track comments. Everything goes through the
+   Name + 4-digit code → an editorial playlist page, capsule mini player,
+   "now playing" sheet, track menu (save / comment / download), shuffle and
+   per-track comments. Everything goes through the
    `room` Edge Function; audio comes from short-lived signed URLs.
 
    A play is reported once the listener has actually heard 30 s of a track
@@ -146,6 +147,8 @@
   let lastTime = 0;
   let refreshing = null;
   let rows = [];                // <li> per track, for state updates without a rebuild
+  let order = [];               // play order: 0..n-1, or shuffled
+  let shuffled = false;
 
   const audio = new Audio();
   audio.preload = 'metadata';
@@ -158,8 +161,21 @@
     $('loading').hidden = view !== 'loading';
     $('gate').hidden = view !== 'gate';
     $('room').hidden = view !== 'room';
-    if (view !== 'room') { $('dock').hidden = true; $('dock').classList.remove('is-in'); }
+    if (view !== 'room') { $('dock').hidden = true; $('dock').classList.remove('is-in'); setSolid(false); }
   };
+
+  // The top bar turns solid (and shows the title) once the room's title scrolls under it.
+  const topbar = $('topbar');
+  function setSolid(on) { topbar.classList.toggle('is-solid', on); }
+  let solidQueued = false;
+  window.addEventListener('scroll', () => {
+    if (solidQueued) return;
+    solidQueued = true;
+    requestAnimationFrame(() => {
+      solidQueued = false;
+      if (!$('room').hidden) setSolid($('room-title').getBoundingClientRect().bottom < topbar.offsetHeight);
+    });
+  }, { passive: true });
 
   // ------------------------------------------------------------------------
   // Gate: name + 4-digit code
@@ -260,6 +276,8 @@
 
   $('not-you').addEventListener('click', () => {
     audio.pause();
+    shuffled = false;
+    order = [];
     closeSheet(true);
     store.del(TOKEN_KEY);
     store.del(NAME_KEY);
@@ -301,27 +319,48 @@
     const p = room.project;
     document.title = p.title + ' · Ocompos';
 
-    const cover = $('room-cover');
-    cover.replaceChildren();
-    if (p.cover_url) cover.append(coverImg(p.cover_url));
-    else cover.append(el('span', 'cover-fallback', p.title));
-
+    $('masthead-title').textContent = p.title;
     $('room-title').textContent = p.title;
+    $('topbar-title').textContent = p.title;
+    $('room-artist').textContent = p.artist ? fill('listen.by', { artist: p.artist }) : '';
+    [...document.querySelectorAll('.head > *')].forEach((n, i) => n.style.setProperty('--d', i));
+
+    $('about-text').textContent = fill('listen.about', { artist: p.artist || p.title });
+    measureAbout();
+
     const n = room.tracks.length;
-    const meta = $('room-meta');
-    meta.replaceChildren();
-    if (p.artist) { meta.append(el('b', null, p.artist), ' · '); }
-    meta.append(fill(n === 1 ? 'listen.tracks.one' : 'listen.tracks.many', { n }));
+    const tracks = fill(n === 1 ? 'listen.tracks.one' : 'listen.tracks.many', { n });
     const mins = totalMinutes();
-    if (mins) meta.append(' · ' + fill('listen.minutes', { m: mins }));
+    $('list-total').textContent = mins ? fill('listen.total', { tracks, m: mins }) : tracks;
 
     $('owner-note').hidden = !room.listener.is_owner;
     $('not-you').textContent = fill('listen.notYou', { name: room.listener.name });
+    $('shuffle-btn').setAttribute('aria-pressed', String(shuffled));
+    if (order.length !== n) order = room.tracks.map((_, i) => i);
 
     renderTracks();
     renderComments();
     renderPlayer();
   }
+
+  // "Plus" only when the description is actually cut off.
+  function measureAbout() {
+    const box = $('about'), more = $('about-more');
+    const open = box.classList.contains('is-open');
+    more.textContent = t(open ? 'listen.less' : 'listen.more');
+    more.setAttribute('aria-expanded', String(open));
+    if (open) { more.hidden = false; return; }
+    requestAnimationFrame(() => {
+      const txt = $('about-text');
+      more.hidden = txt.scrollHeight <= txt.clientHeight + 2;
+    });
+  }
+  if ('ResizeObserver' in window) new ResizeObserver(() => { if (room) measureAbout(); }).observe($('about-text'));
+  if (document.fonts) document.fonts.ready.then(() => { if (room) measureAbout(); });
+  $('about-more').addEventListener('click', () => {
+    $('about').classList.toggle('is-open');
+    measureAbout();
+  });
 
   function renderTracks() {
     const list = $('tracklist');
@@ -333,60 +372,107 @@
       const main = el('button', 'track-main');
       main.type = 'button';
       main.setAttribute('aria-label', fill('listen.playTrack', { title: tr.title }));
-      const idx = el('span', 'track-idx');
+      const art = el('span', 'track-art');
+      if (room.project.cover_url) art.append(coverImg(room.project.cover_url));
+      const veil = el('span', 'track-veil');
       const eq = el('span', 'eq');
       eq.append(el('i'), el('i'), el('i'));
-      idx.append(el('span', 'track-num', String(i + 1)), icon('i-play', 'icon track-hover'), eq);
+      veil.append(icon('i-play'), eq);
+      art.append(veil);
 
       const text = el('span', 'track-text');
-      text.append(el('span', 'track-title', tr.title));
-      const sub = el('span', 'track-sub');
-      if (tr.duration_s) sub.append(el('span', null, fmtTime(tr.duration_s)));
-      const cc = room.comments.filter((c) => c.track_id === tr.id).length;
-      if (cc) {
-        const note = el('span', 'note');
-        note.append(icon('i-comment'), String(cc));
-        note.setAttribute('aria-label', fill('listen.commentCount', { n: cc }));
-        sub.append(note);
-      }
-      text.append(sub);
-      main.append(idx, text);
+      text.append(el('span', 'track-title', tr.title), el('span', 'track-sub'));
+      main.append(art, text);
       main.addEventListener('click', () => (i === current ? toggle() : play(i)));
 
-      const actions = el('div', 'track-actions');
-      const save = el('button', 'icon-btn heart-btn');
-      save.type = 'button';
-      save.append(icon('i-heart'));
-      save.addEventListener('click', () => toggleSave(tr, save));
-      paintHeart(save, tr);
+      const more = el('button', 'track-more');
+      more.type = 'button';
+      more.setAttribute('aria-label', fill('listen.options', { title: tr.title }));
+      more.setAttribute('aria-haspopup', 'dialog');
+      more.append(icon('i-more'));
+      more.addEventListener('click', () => openMenu(i, more));
 
-      const talk = el('button', 'icon-btn');
-      talk.type = 'button';
-      talk.setAttribute('aria-label', fill('listen.commentsOn', { title: tr.title }));
-      talk.append(icon('i-comment'));
-      talk.addEventListener('click', () => openComments(tr.id, false));
-      actions.append(save, talk);
-
-      if (room.project.downloads_enabled) {
-        const dl = el('button', 'icon-btn');
-        dl.type = 'button';
-        dl.setAttribute('aria-label', fill('listen.download', { title: tr.title }));
-        dl.append(icon('i-download'));
-        dl.addEventListener('click', () => download(tr, dl));
-        actions.append(dl);
-      }
-
-      li.append(main, actions);
+      li.append(main, more);
       list.append(li);
+      paintSub(li, tr);
       return li;
     });
     paintTrackStates();
+  }
+
+  // Artist · duration · ♥ · comment count
+  function paintSub(li, tr) {
+    const sub = li.querySelector('.track-sub');
+    sub.replaceChildren();
+    const bits = [room.project.artist, tr.duration_s ? fmtTime(tr.duration_s) : ''].filter(Boolean);
+    sub.append(el('span', null, bits.join(' · ')));
+    if (tr.saved) {
+      const h = icon('i-heart', 'icon saved');
+      sub.append(h);
+    }
+    const cc = room.comments.filter((c) => c.track_id === tr.id).length;
+    if (cc) {
+      const note = el('span', 'note');
+      note.append(icon('i-comment'), String(cc));
+      note.setAttribute('aria-label', fill('listen.commentCount', { n: cc }));
+      sub.append(note);
+    }
   }
 
   function paintHeart(btn, tr) {
     btn.setAttribute('aria-pressed', String(!!tr.saved));
     btn.setAttribute('aria-label', fill(tr.saved ? 'listen.unsave' : 'listen.save', { title: tr.title }));
   }
+
+  // ------------------------------------------------------------------------
+  // Track menu (•••)
+  // ------------------------------------------------------------------------
+  const menu = $('menu');
+  let menuFor = -1;
+  let menuReturn = null;
+
+  function openMenu(i, from) {
+    const tr = room && room.tracks[i];
+    if (!tr) return;
+    menuFor = i;
+    menuReturn = from;
+    $('menu-title').textContent = tr.title;
+    $('menu-sub').textContent = [room.project.artist, room.project.title].filter(Boolean).join(' · ');
+    const art = $('menu-art');
+    art.replaceChildren();
+    if (room.project.cover_url) art.append(coverImg(room.project.cover_url));
+    paintMenuSave(tr);
+    $('menu-download').hidden = !room.project.downloads_enabled;
+    if (menu.showModal) menu.showModal(); else menu.setAttribute('open', '');
+  }
+  function paintMenuSave(tr) {
+    const b = $('menu-save');
+    b.setAttribute('aria-pressed', String(!!tr.saved));
+    $('menu-save-label').textContent = t(tr.saved ? 'listen.unsaveShort' : 'listen.saveShort');
+  }
+  function closeMenu() {
+    if (menu.close) menu.close(); else menu.removeAttribute('open');
+  }
+  menu.addEventListener('close', () => { if (menuReturn) menuReturn.focus({ preventScroll: true }); menuReturn = null; });
+  menu.addEventListener('click', (e) => { if (e.target === menu) closeMenu(); });   // tap outside
+  $('menu-cancel').addEventListener('click', closeMenu);
+  $('menu-save').addEventListener('click', () => {
+    const tr = room.tracks[menuFor];
+    if (!tr) return;
+    toggleSave(tr, null);
+    closeMenu();
+  });
+  $('menu-comment').addEventListener('click', () => {
+    const tr = room.tracks[menuFor];
+    menuReturn = null;
+    closeMenu();
+    if (tr) openComments(tr.id, menuFor === current);
+  });
+  $('menu-download').addEventListener('click', () => {
+    const tr = room.tracks[menuFor];
+    closeMenu();
+    if (tr) download(tr, $('menu-download'));
+  });
 
   // Cheap per-state update: no rebuild, focus stays where it is.
   function paintTrackStates() {
@@ -596,7 +682,7 @@
   async function toggleSave(tr, btn) {
     tr.saved = !tr.saved;
     syncHearts(tr);
-    if (tr.saved) { pop(btn); toast(t('listen.toast.saved')); }
+    if (tr.saved) { pop(btn); toast(t('listen.toast.saved')); } else toast(t('listen.toast.unsaved'));
     try {
       await api('event', { token, type: tr.saved ? 'save' : 'unsave', track_id: tr.id });
     } catch (err) {
@@ -608,8 +694,7 @@
 
   function syncHearts(tr) {
     const i = room.tracks.indexOf(tr);
-    const rowBtn = rows[i] && rows[i].querySelector('.heart-btn');
-    if (rowBtn) paintHeart(rowBtn, tr);
+    if (rows[i]) paintSub(rows[i], tr);
     if (i === current) paintHeart($('sheet-save'), tr);
   }
 
@@ -667,19 +752,54 @@
   }
 
   function toggle() {
-    if (current < 0) return play(0);
+    if (current < 0) return play(order[0] ?? 0);
     if (audio.paused) play(current); else audio.pause();
   }
 
+  const nextIndex = (d) => {
+    const pos = order.indexOf(current);
+    const n = order[pos + d];
+    return n === undefined ? -1 : n;
+  };
   const step = (d) => {
     if (!room || !room.tracks.length) return;
     if (d < 0 && audio.currentTime > 3) { audio.currentTime = 0; lastTime = 0; return; }
-    const next = current + d;
-    if (next >= 0 && next < room.tracks.length) play(next);
+    const next = nextIndex(d);
+    if (next >= 0) play(next);
   };
+
+  // Shuffle: the current track stays first, the rest in random order.
+  function setShuffle(on) {
+    shuffled = on;
+    const rest = room.tracks.map((_, i) => i).filter((i) => i !== current);
+    if (on) {
+      for (let i = rest.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [rest[i], rest[j]] = [rest[j], rest[i]];
+      }
+      order = current >= 0 ? [current, ...rest] : rest;
+    } else {
+      order = room.tracks.map((_, i) => i);
+    }
+    $('shuffle-btn').setAttribute('aria-pressed', String(on));
+    renderPlayer();
+  }
+  $('shuffle-btn').addEventListener('click', () => {
+    if (!room) return;
+    setShuffle(!shuffled);
+    if (shuffled) {
+      toast(t('listen.shuffle'));
+      if (!playing()) play(order[0]);
+    }
+  });
+  $('to-comments').addEventListener('click', () => {
+    if (!room) return;
+    openComments(commentsFor || (room.tracks[0] && room.tracks[0].id), current >= 0);
+  });
 
   $('play-all').addEventListener('click', toggle);
   $('dock-play').addEventListener('click', toggle);
+  $('dock-next').addEventListener('click', () => step(1));
   $('play-btn').addEventListener('click', toggle);
   $('prev-btn').addEventListener('click', () => step(-1));
   $('next-btn').addEventListener('click', () => step(1));
@@ -711,7 +831,6 @@
     pa.dataset.state = on ? 'playing' : 'paused';
     $('play-all-label').textContent = t(on ? 'listen.pause' : current >= 0 ? 'listen.resume' : 'listen.playAll');
     $('room').dataset.state = on ? 'playing' : 'paused';
-    $('room-record').classList.toggle('is-spinning', on);
 
     // Dock
     const dock = $('dock');
@@ -722,11 +841,13 @@
     }
     if (tr) {
       $('dock-title').textContent = tr.title;
-      $('dock-sub').textContent = [room.project.artist, room.project.title].filter(Boolean).join(' · ');
+      $('dock-sub').textContent = room.project.artist || room.project.title;
       const art = $('dock-art');
       if (room.project.cover_url && !art.firstChild) art.append(coverImg(room.project.cover_url));
     }
     setPlayState($('dock-play'), on);
+    $('dock').dataset.state = on ? 'playing' : 'paused';
+    $('dock-next').disabled = !tr || nextIndex(1) < 0;
 
     // Sheet
     const sheet = $('sheet');
@@ -741,7 +862,7 @@
       paintHeart($('sheet-save'), tr);
     }
     $('prev-btn').disabled = !tr;
-    $('next-btn').disabled = !room || current >= room.tracks.length - 1;
+    $('next-btn').disabled = !tr || nextIndex(1) < 0;
 
     paintTrackStates();
     paintProgress();
@@ -812,7 +933,8 @@
   audio.addEventListener('pause', renderPlayer);
   audio.addEventListener('ended', () => {
     resetCount();
-    if (room && current < room.tracks.length - 1) play(current + 1);
+    const nx = room ? nextIndex(1) : -1;
+    if (nx >= 0) play(nx);
     else renderPlayer();
   });
 
@@ -941,6 +1063,7 @@
     if (m.dataset.key) m.textContent = t(m.dataset.key);
     commentShown = '';
     pinShown = '';
+    if (menu.open && room && room.tracks[menuFor]) paintMenuSave(room.tracks[menuFor]);
   });
 
   // ------------------------------------------------------------------------
