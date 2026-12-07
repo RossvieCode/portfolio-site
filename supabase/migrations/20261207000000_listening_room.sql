@@ -44,12 +44,15 @@ create table public.projects (
   created_at timestamptz not null default now()
 );
 
--- Kept apart from projects so the hash can never be selected from the browser:
--- RLS is on and there are no policies, so only the service role reads it.
+-- The project's access code (4–8 digits). Kept apart from projects: RLS is on
+-- and there are no policies, so the browser can't select it. The owner reads
+-- the code through project_code() below, so it can be resent anytime;
+-- listeners only ever reach check_project_password() via the Edge Function.
 -- No row = nobody can enter the project yet.
 create table public.project_secrets (
   project_id uuid primary key references public.projects (id) on delete cascade,
-  password_hash text not null               -- bcrypt
+  password_hash text not null,              -- bcrypt, what entry is checked against
+  code text not null                        -- shown to the owner in Studio
 );
 
 create table public.tracks (
@@ -141,12 +144,13 @@ begin
   if not public.is_admin() then
     raise exception 'not allowed';
   end if;
-  if p_password is null or char_length(p_password) < 4 then
-    raise exception 'password too short';
+  if p_password is null or p_password !~ '^[0-9]{4,8}$' then
+    raise exception 'The code must be 4 to 8 digits';
   end if;
-  insert into public.project_secrets (project_id, password_hash)
-  values (p_project, extensions.crypt(p_password, extensions.gen_salt('bf')))
-  on conflict (project_id) do update set password_hash = excluded.password_hash;
+  insert into public.project_secrets (project_id, password_hash, code)
+  values (p_project, extensions.crypt(p_password, extensions.gen_salt('bf')), p_password)
+  on conflict (project_id) do update
+    set password_hash = excluded.password_hash, code = excluded.code;
 end;
 $$;
 
@@ -197,17 +201,19 @@ create policy "admin all" on public.comments  for all to authenticated using (pu
 -- project_secrets, sessions and failed_attempts: no policies, so only the
 -- service role sees them.
 
--- Lets the admin page show whether a project has a password yet.
-create or replace function public.project_has_password(p_project uuid)
-returns boolean
+-- The owner's view of a project's code (null for anyone else, or if unset).
+create or replace function public.project_code(p_project uuid)
+returns text
 language sql
 stable
 security definer
 set search_path = public
 as $$
-  select public.is_admin()
-     and exists (select 1 from public.project_secrets where project_id = p_project);
+  select code from public.project_secrets
+   where project_id = p_project and public.is_admin();
 $$;
+revoke all on function public.project_code(uuid) from public, anon;
+grant execute on function public.project_code(uuid) to authenticated;
 
 -- --------------------------------------------------------------------------
 -- Storage: one private bucket, owner-only. Listeners get signed URLs.

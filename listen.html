@@ -48,7 +48,7 @@
     <!-- Opening / resuming a saved session -->
     <div class="loading" id="loading"><p data-i18n="listen.loading">Opening…</p></div>
 
-    <!-- Step 1: password. Step 2: name. -->
+    <!-- One step: your name + the 4-digit project code. -->
     <section class="gate" id="gate" hidden>
       <div class="gate-card">
         <div class="gate-disc" aria-hidden="true"></div>
@@ -56,30 +56,20 @@
 
         <form id="pass-form" novalidate>
           <h1 data-i18n="listen.gate.title">Unreleased. Just for your ears.</h1>
-          <p class="lead" data-i18n="listen.gate.lead">Enter the password you were sent.</p>
-          <label class="field">
-            <span data-i18n="listen.gate.password">Password</span>
-            <span class="input-wrap">
-              <input class="input" id="pass-input" type="password" autocomplete="current-password"
-                autocapitalize="off" spellcheck="false" required />
-              <button class="reveal" type="button" id="pass-reveal" aria-controls="pass-input"
-                aria-pressed="false" data-i18n="listen.gate.show">show</button>
-            </span>
-          </label>
-          <p class="msg" id="pass-msg" role="alert" aria-live="assertive"></p>
-          <button class="btn" type="submit" data-i18n="listen.gate.enter">Enter</button>
-        </form>
-
-        <form id="name-form" novalidate hidden>
-          <h1 data-i18n="listen.name.title">Who’s listening?</h1>
-          <p class="lead" data-i18n="listen.name.lead">Your name or your Instagram, so I know whose ears are on it.</p>
+          <p class="lead" data-i18n="listen.gate.lead">Enter your name and the code you were sent.</p>
           <label class="field">
             <span data-i18n="listen.name.label">Your name</span>
             <input class="input" id="name-input" type="text" maxlength="40" autocomplete="nickname"
               autocapitalize="words" required />
           </label>
-          <p class="msg" id="name-msg" role="alert" aria-live="assertive"></p>
-          <button class="btn" type="submit" data-i18n="listen.name.go">Start listening</button>
+          <label class="field">
+            <span data-i18n="listen.gate.password">Project code</span>
+            <input class="input code-input" id="pass-input" type="text" inputmode="numeric"
+              pattern="[0-9]*" maxlength="8" autocomplete="one-time-code" spellcheck="false"
+              placeholder="••••" required />
+          </label>
+          <p class="msg" id="pass-msg" role="alert" aria-live="assertive"></p>
+          <button class="btn" type="submit" data-i18n="listen.gate.enter">Start listening</button>
         </form>
       </div>
     </section>

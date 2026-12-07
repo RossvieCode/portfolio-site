@@ -1,6 +1,6 @@
 /* ==========================================================================
    LISTENING ROOM — listen.html?p=<project-slug>
-   Password → name → private tracklist with player, saves, downloads and
+   Name + 4-digit code → private tracklist with player, saves, downloads and
    per-track comments. Everything goes through the `room` Edge Function;
    audio comes from short-lived signed URLs.
 
@@ -115,7 +115,6 @@
   let token = null;
   let current = -1;             // index of loaded track
   let commentsFor = null;       // track id shown in the comments section
-  let password = '';            // kept in memory between the two gate steps only
   let heard = 0;                // seconds actually listened, this play-through
   let counted = false;          // play already reported for this play-through
   let lastTime = 0;
@@ -143,15 +142,16 @@
 
   function showGate(messageKey) {
     show('gate');
-    $('pass-form').hidden = false;
-    $('name-form').hidden = true;
     gateMessage(messageKey);
     if (!ENDPOINT || !slug) {
+      $('name-input').disabled = true;
       $('pass-input').disabled = true;
       $('pass-form').querySelector('[type=submit]').disabled = true;
       return;
     }
-    setTimeout(() => $('pass-input').focus(), 50);
+    const known = store.get(NAME_KEY);
+    if (typeof known === 'string' && !$('name-input').value) $('name-input').value = known;
+    setTimeout(() => ($('name-input').value ? $('pass-input') : $('name-input')).focus(), 50);
   }
 
   const errorKey = (err) => {
@@ -161,36 +161,26 @@
   };
 
   // ------------------------------------------------------------------------
-  // Gate
+  // Gate: name + project code, one step
   // ------------------------------------------------------------------------
-  $('pass-reveal').addEventListener('click', () => {
-    const input = $('pass-input');
-    const reveal = input.type === 'password';
-    input.type = reveal ? 'text' : 'password';
-    const btn = $('pass-reveal');
-    btn.setAttribute('aria-pressed', String(reveal));
-    btn.dataset.i18n = reveal ? 'listen.gate.hide' : 'listen.gate.show';
-    btn.textContent = t(btn.dataset.i18n);
+  $('pass-input').addEventListener('input', (e) => {
+    e.target.value = e.target.value.replace(/\D+/g, '');
   });
 
   $('pass-form').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const value = $('pass-input').value;
-    if (!value) { $('pass-input').focus(); return; }
+    const name = $('name-input').value.replace(/\s+/g, ' ').trim();
+    const code = $('pass-input').value.trim();
+    if (!name) { gateMessage('listen.gate.needName'); $('name-input').focus(); return; }
+    if (!code) { gateMessage('listen.gate.needCode'); $('pass-input').focus(); return; }
     const btn = e.submitter || $('pass-form').querySelector('[type=submit]');
     btn.disabled = true;
     gateMessage('');
     try {
-      await api('check', { slug, password: value });
-      password = value;
-      const known = store.get(NAME_KEY);
-      if (typeof known === 'string' && known.trim()) {
-        await enter(known);
-      } else {
-        $('pass-form').hidden = true;
-        $('name-form').hidden = false;
-        setTimeout(() => $('name-input').focus(), 50);
-      }
+      const data = await api('enter', { slug, password: code, name, device_id: deviceId(), owner_jwt: ownerJwt() });
+      $('pass-input').value = '';
+      store.set(NAME_KEY, data.listener.name);
+      openRoom(data);
     } catch (err) {
       gateMessage(errorKey(err));
       $('pass-input').select();
@@ -198,31 +188,6 @@
       btn.disabled = false;
     }
   });
-
-  $('name-form').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const name = $('name-input').value.replace(/\s+/g, ' ').trim();
-    if (!name) { $('name-input').focus(); return; }
-    const btn = e.submitter || $('name-form').querySelector('[type=submit]');
-    btn.disabled = true;
-    gateMessage('', 'name');
-    try {
-      await enter(name);
-    } catch (err) {
-      if (err.status === 401) { showGate('listen.gate.expired'); return; }
-      gateMessage(errorKey(err), 'name');
-    } finally {
-      btn.disabled = false;
-    }
-  });
-
-  async function enter(name) {
-    const data = await api('enter', { slug, password, name, device_id: deviceId(), owner_jwt: ownerJwt() });
-    password = '';
-    $('pass-input').value = '';
-    store.set(NAME_KEY, data.listener.name);
-    openRoom(data);
-  }
 
   $('not-you').addEventListener('click', () => {
     audio.pause();

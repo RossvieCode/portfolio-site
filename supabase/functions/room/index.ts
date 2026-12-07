@@ -29,6 +29,7 @@ const AUDIO_URL_TTL = 60 * 60 * 6;      // 6 h; the page asks for fresh ones whe
 const DOWNLOAD_URL_TTL = 60 * 5;
 const MAX_FAILS = 10;                    // wrong passwords per slug+IP …
 const FAIL_WINDOW_MIN = 15;              // … in this many minutes
+const MAX_FAILS_PROJECT_HOUR = 30;       // wrong codes per project per hour, all connections
 const PLAY_DEDUPE_S = 60;                // same track twice within 60 s = one play
 const PLAY_NOTIFY_GAP_MIN = 10;          // one "listened" ping per listener+track per 10 min
 const REVISIT_GAP_MIN = 30;              // a returning visit counts as a new "open" after 30 min
@@ -73,15 +74,23 @@ async function verifyPassword(req: Request, slugIn: unknown, passwordIn: unknown
   if (!slug || !password) throw new HttpError(400, 'missing');
 
   const ip = clientIp(req);
-  const { count } = await db.from('failed_attempts')
-    .select('id', { count: 'exact', head: true })
-    .eq('slug', slug).eq('ip', ip).gte('created_at', ago(FAIL_WINDOW_MIN));
-  if ((count ?? 0) >= MAX_FAILS) throw new HttpError(429, 'too_many');
+  const [{ count: mine }, { count: all }] = await Promise.all([
+    db.from('failed_attempts').select('id', { count: 'exact', head: true })
+      .eq('slug', slug).eq('ip', ip).gte('created_at', ago(FAIL_WINDOW_MIN)),
+    db.from('failed_attempts').select('id', { count: 'exact', head: true })
+      .eq('slug', slug).gte('created_at', ago(60)),
+  ]);
+  // Per connection, and per project across all connections: a 4-digit code
+  // must not be guessable by switching networks.
+  if ((mine ?? 0) >= MAX_FAILS || (all ?? 0) >= MAX_FAILS_PROJECT_HOUR) throw new HttpError(429, 'too_many');
 
   const { data: projectId, error } = await db.rpc('check_project_password', { p_slug: slug, p_password: password });
   if (error) throw error;
   if (!projectId) {
     await db.from('failed_attempts').insert({ slug, ip });
+    if ((all ?? 0) + 1 === MAX_FAILS_PROJECT_HOUR) {
+      background(sendTelegram(`⚠️ ${MAX_FAILS_PROJECT_HOUR} wrong codes on <b>${esc(slug)}</b> in the last hour. Entry is locked for up to an hour. If it keeps happening, change the code.`));
+    }
     throw new HttpError(401, 'wrong_password');
   }
   return projectId as string;

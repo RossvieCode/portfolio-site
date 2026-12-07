@@ -1,6 +1,6 @@
 /* ==========================================================================
    STUDIO (admin.html): the owner's side of the listening room.
-   Log in → projects → create / edit (tracks, cover, password, downloads)
+   Log in → projects → create / edit (tracks, cover, access code, downloads)
    → Insights (plays, listeners, saves, downloads, comments, live activity).
 
    Routes (hash):  #            projects
@@ -68,6 +68,10 @@ const slugify = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
   .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
 const listenUrl = (slug) => new URL('listen.html?p=' + encodeURIComponent(slug), location.href).href;
 const ext = (name) => (name.match(/\.([a-z0-9]{1,5})$/i) || [, 'bin'])[1].toLowerCase();
+const randomCode = () => String(crypto.getRandomValues(new Uint32Array(1))[0] % 10000).padStart(4, '0');
+// Bilingual, since artists may read either; ready to paste into WhatsApp/Instagram.
+const inviteText = (title, link, code) =>
+  `🎧 ${title}\nÉcoute privée / Private listen:\n${link}\nCode : ${code}`;
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
 
 async function signedUrl(path, ttl = 3600) {
@@ -198,7 +202,7 @@ async function listView() {
               (playCount[p.id] || 0) + ' plays',
               p.is_active ? null : 'closed',
             ].filter(Boolean).join(' · '))))))
-      : h('p', { class: 'empty' }, 'No projects yet. Create one, upload the tracks, set a password, then send the link.'),
+      : h('p', { class: 'empty' }, 'No projects yet. Create one, upload the tracks, then send the invite.'),
   );
 }
 
@@ -209,7 +213,8 @@ function newProjectView() {
   const title = h('input', { class: 'input', required: true, maxLength: 120, placeholder: 'With Carty' });
   const artist = h('input', { class: 'input', maxLength: 120, placeholder: 'Carty' });
   const slug = h('input', { class: 'input', required: true, maxLength: 60, pattern: '[a-z0-9][a-z0-9-]{1,59}', placeholder: 'with-carty' });
-  const pass = h('input', { class: 'input', required: true, minLength: 4, autocomplete: 'new-password', placeholder: 'at least 4 characters' });
+  const pass = h('input', { class: 'input', required: true, inputMode: 'numeric', maxLength: 8, autocomplete: 'off', value: randomCode() });
+  pass.addEventListener('input', () => { pass.value = pass.value.replace(/\D+/g, ''); });
   const msg = h('p', { class: 'msg is-error', role: 'alert' });
   let slugTouched = false;
   title.addEventListener('input', () => { if (!slugTouched) slug.value = slugify(title.value); });
@@ -223,7 +228,7 @@ function newProjectView() {
       onsubmit: async (e) => {
         e.preventDefault();
         msg.textContent = '';
-        if (!title.value.trim() || !slug.value || pass.value.length < 4) { msg.textContent = 'Title, link name and a password (4+ characters) are needed.'; return; }
+        if (!title.value.trim() || !slug.value || !/^\d{4,8}$/.test(pass.value)) { msg.textContent = 'Title, link name and a 4-digit code are needed.'; return; }
         btn.disabled = true;
         const { data, error } = await sb.from('projects')
           .insert({ title: title.value.trim(), artist: artist.value.trim() || null, slug: slug.value })
@@ -243,7 +248,7 @@ function newProjectView() {
         h('label', { class: 'field' }, h('span', null, 'Title'), title),
         h('label', { class: 'field' }, h('span', null, 'Artist'), artist),
         h('label', { class: 'field' }, h('span', null, 'Link name (in the URL)'), slug),
-        h('label', { class: 'field' }, h('span', null, 'Password'), pass)),
+        h('label', { class: 'field' }, h('span', null, 'Access code (4 digits)'), pass)),
       msg,
       h('div', null, btn)),
   );
@@ -254,10 +259,10 @@ function newProjectView() {
 // Edit project
 // --------------------------------------------------------------------------
 async function editView(id) {
-  const [{ data: p, error }, { data: tracks }, { data: hasPass }] = await Promise.all([
+  const [{ data: p, error }, { data: tracks }, { data: code }] = await Promise.all([
     sb.from('projects').select('*').eq('id', id).single(),
     sb.from('tracks').select('*').eq('project_id', id).order('position').order('created_at'),
-    sb.rpc('project_has_password', { p_project: id }),
+    sb.rpc('project_code', { p_project: id }),
   ]);
   if (error) return fail(error);
   const coverUrl = await signedUrl(p.cover_path);
@@ -298,34 +303,39 @@ async function editView(id) {
     h('div', null, h('button', { class: 'btn btn--small', type: 'submit' }, 'Save details')),
   );
 
-  // --- password ---
-  const newPass = h('input', { class: 'input', type: 'text', autocomplete: 'new-password', minLength: 4, placeholder: 'New password' });
-  const passForm = h('form', {
+  // --- access code + share ---
+  const invite = code ? inviteText(p.title, link, code) : null;
+  const newCode = h('input', {
+    class: 'input', type: 'text', inputMode: 'numeric', maxLength: 8, pattern: '[0-9]{4,8}',
+    autocomplete: 'off', value: code ? '' : randomCode(), placeholder: '4 digits', 'aria-label': 'New code',
+  });
+  newCode.addEventListener('input', () => { newCode.value = newCode.value.replace(/\D+/g, ''); });
+  const share = h('form', {
     class: 'panel',
     onsubmit: async (e) => {
       e.preventDefault();
-      if (newPass.value.length < 4) return toast('At least 4 characters');
-      const { error: err } = await sb.rpc('set_project_password', { p_project: id, p_password: newPass.value });
+      if (!/^\d{4,8}$/.test(newCode.value)) return toast('The code must be 4 to 8 digits');
+      const { error: err } = await sb.rpc('set_project_password', { p_project: id, p_password: newCode.value });
       if (err) return fail(err);
-      toast('Password set. Listeners already inside stay in.');
-      newPass.value = '';
+      toast(code ? 'Code changed. People already inside stay in.' : 'Code set');
       editView(id);
     },
   },
-    h('h2', null, 'Password'),
-    h('p', { class: 'msg' }, hasPass ? 'A password is set. It is stored scrambled, so it can’t be shown; set a new one to change it.' : 'No password yet: nobody can enter.'),
-    h('div', { class: 'share-row' }, newPass, h('button', { class: 'btn btn--small', type: 'submit' }, hasPass ? 'Change' : 'Set password')),
-  );
-
-  // --- share ---
-  const share = h('div', { class: 'panel' },
-    h('h2', null, 'Share'),
+    h('h2', null, 'Invite'),
+    code
+      ? h('p', { class: 'invite-code' }, h('span', null, 'Code'), h('strong', null, code))
+      : h('p', { class: 'msg is-error' }, 'No code yet: nobody can enter. Set one below.'),
     h('div', { class: 'share-row' },
       h('code', null, link),
-      h('button', { class: 'btn btn--small', type: 'button', onclick: () => copy(link, 'Link copied') }, 'Copy link'),
-      h('a', { class: 'btn btn--ghost btn--small', href: 'https://wa.me/?text=' + encodeURIComponent(`${p.title}: ${link}`), target: '_blank', rel: 'noopener' }, 'WhatsApp'),
+      invite ? h('button', { class: 'btn btn--small', type: 'button', onclick: () => copy(invite, 'Invite copied') }, 'Copy invite') : null,
+      invite ? h('a', { class: 'btn btn--ghost btn--small', href: 'https://wa.me/?text=' + encodeURIComponent(invite), target: '_blank', rel: 'noopener' }, 'WhatsApp') : null,
+      h('button', { class: 'btn btn--ghost btn--small', type: 'button', onclick: () => copy(link, 'Link copied') }, 'Link only'),
       h('a', { class: 'btn btn--ghost btn--small', href: link, target: '_blank', rel: 'noopener' }, 'Preview')),
-    h('p', { class: 'msg' }, 'Send the password separately. Your own preview isn’t counted while you’re logged in here.'),
+    h('p', { class: 'msg' }, 'The invite holds the link and the code. Your own preview isn’t counted while you’re logged in here.'),
+    h('div', { class: 'share-row' },
+      newCode,
+      h('button', { class: 'btn btn--ghost btn--small', type: 'button', onclick: () => { newCode.value = randomCode(); } }, 'Random'),
+      h('button', { class: 'btn btn--small', type: 'submit' }, code ? 'Change code' : 'Set code')),
   );
 
   // --- cover ---
@@ -450,7 +460,7 @@ async function editView(id) {
     h('div', { class: 'admin-bar' },
       h('h1', null, p.title),
       h('div', { class: 'row' }, h('button', { class: 'btn btn--small', type: 'button', onclick: () => nav('insights=' + id) }, 'Insights'))),
-    share, tracksPanel, details, passForm, coverPanel, danger,
+    share, tracksPanel, details, coverPanel, danger,
   );
 }
 
