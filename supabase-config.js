@@ -3,6 +3,6 @@
 // `room` function and log in. Row level security keeps the tables private.
 // NEVER put the service_role / secret key here.
 window.OCOMPOS_SUPABASE = {
-  url: '',      // e.g. 'https://abcdefghijklmnop.supabase.co'
-  anonKey: ''   // Project Settings → API → anon public key (or sb_publishable_…)
+  url: 'https://xncmcqobfrtjtxsiloia.supabase.co',
+  anonKey: 'sb_publishable_9oUZlH_OwwLsm5J9L937Iw_rYJ2yDiI'
 };

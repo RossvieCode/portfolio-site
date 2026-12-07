@@ -8,3 +8,5 @@ verify_jwt = false
 [auth]
 # Only the owner logs in (admin.html). Nobody can sign up from the site.
 enable_signup = false
+# Password-reset links come back to Studio.
+site_url = "https://rossviecode.github.io/portfolio-site/admin.html"
