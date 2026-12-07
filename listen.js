@@ -477,11 +477,10 @@
   // Ambient colour from the cover
   // ------------------------------------------------------------------------
   function setAmbient(url) {
-    const amb = $('ambient');
     if (!url) { clearAmbient(); return; }
-    amb.style.backgroundImage = `url("${url}")`;
+    // The cover only lends its colour to the page; the image itself appears
+    // only in the "now playing" sheet, where the track is shown.
     $('sheet-ambient').style.backgroundImage = `url("${url}")`;
-    amb.classList.add('is-on');
 
     const img = new Image();
     img.crossOrigin = 'anonymous';
@@ -505,7 +504,6 @@
   }
 
   function clearAmbient() {
-    $('ambient').classList.remove('is-on');
     document.documentElement.style.removeProperty('--accent-rgb');
   }
 

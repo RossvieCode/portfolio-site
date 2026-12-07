@@ -112,17 +112,6 @@ html::after {
 }
 body > * { position: relative; z-index: 1; }
 
-/* --- Ambient light from the cover --- */
-.ambient {
-  position: fixed; inset: -20% -20% auto; height: 90vh; z-index: 0; pointer-events: none;
-  background-size: cover; background-position: center;
-  filter: blur(80px) saturate(1.4);
-  opacity: 0;
-  transition: opacity 1.2s var(--ease-out);
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.5) 45%, transparent 85%);
-  mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.5) 45%, transparent 85%);
-}
-.ambient.is-on { opacity: 0.34; }
 
 /* ==========================================================================
    TOP BAR: floats over everything, turns solid once the title scrolls away
@@ -612,7 +601,7 @@ button.stamp:hover { background: rgb(var(--accent-rgb) / 0.28); }
 .studio-logo img { display: block; width: 156px; height: auto; filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.7)); transition: transform 0.4s var(--ease-out); }
 .studio-logo:hover img { transform: scale(1.04); }
 .studio-title { margin: 0; font-size: 1.1rem; font-weight: 650; }
-.studio-links { display: flex; gap: 8px; margin-top: 10px; }
+.studio-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .btn--sm { height: 46px; padding: 0 15px; font-size: 0.95rem; gap: 7px; white-space: nowrap; }
 .btn--sm .icon { width: 18px; height: 18px; }
 .btn--ghost { color: var(--text); background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line-strong); }
