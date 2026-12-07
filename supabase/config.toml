@@ -1,0 +1,10 @@
+# Only the bits this project changes. `supabase link` fills in the rest.
+
+[functions.room]
+# Listeners have no Supabase login; the function checks passwords and
+# session tokens itself.
+verify_jwt = false
+
+[auth]
+# Only the owner logs in (admin.html). Nobody can sign up from the site.
+enable_signup = false

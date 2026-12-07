@@ -98,7 +98,55 @@
       'pf.filters.cover': 'cover art',
       'pf.tag.video': 'music video',
       'pf.tag.cover': 'cover art',
-      'pf.views': 'views'
+      'pf.views': 'views',
+
+      // Private listening room (listen.html)
+      'listen.meta.title': 'Private listening room · Ocompos',
+      'listen.meta.desc': 'An unreleased project, shared privately by Ocompos.',
+      'listen.kicker': 'Private session',
+      'listen.gate.title': 'Unreleased. Just for your ears.',
+      'listen.gate.lead': 'Enter the password you were sent.',
+      'listen.gate.password': 'Password',
+      'listen.gate.show': 'show',
+      'listen.gate.hide': 'hide',
+      'listen.gate.enter': 'Enter',
+      'listen.gate.wrong': 'That password doesn’t open this project.',
+      'listen.gate.tooMany': 'Too many tries. Wait 15 minutes, then try again.',
+      'listen.gate.noProject': 'This link is missing its project. Check the link you were sent.',
+      'listen.gate.noConfig': 'The listening room isn’t switched on yet.',
+      'listen.gate.error': 'Something went wrong. Check your connection and try again.',
+      'listen.gate.expired': 'Your session ended. Enter the password again.',
+      'listen.name.title': 'Who’s listening?',
+      'listen.name.lead': 'Your name or your Instagram, so I know whose ears are on it.',
+      'listen.name.label': 'Your name',
+      'listen.name.go': 'Start listening',
+      'listen.loading': 'Opening…',
+      'listen.tracks.one': '{n} track',
+      'listen.tracks.many': '{n} tracks',
+      'listen.play': 'Play',
+      'listen.pause': 'Pause',
+      'listen.prev': 'Previous track',
+      'listen.next': 'Next track',
+      'listen.seek': 'Position in the track',
+      'listen.playTrack': 'Play {title}',
+      'listen.save': 'Save {title}',
+      'listen.unsave': 'Remove {title} from saved',
+      'listen.download': 'Download {title}',
+      'listen.commentsOn': 'Comments on {title}',
+      'listen.comments': 'Comments',
+      'listen.comments.empty': 'No comments on this track yet. Tell me what you hear.',
+      'listen.comment.label': 'Your comment',
+      'listen.comment.placeholder': 'Vocals louder on the hook, less reverb at the end…',
+      'listen.comment.pin': 'Pin to {t}',
+      'listen.comment.send': 'Send',
+      'listen.comment.tooMany': 'Slow down a little, then send again.',
+      'listen.comment.jump': 'Play from {t}',
+      'listen.owner': 'Ocompos',
+      'listen.you': 'you',
+      'listen.notYou': 'Not {name}?',
+      'listen.ownerPreview': 'Owner preview: your plays aren’t counted.',
+      'listen.footer': 'Shared privately by Ocompos. Please don’t pass on the link or the password.',
+      'listen.pickTrack': 'Pick a track'
     },
 
     fr: {
@@ -188,7 +236,55 @@
       'pf.filters.cover': 'pochettes',
       'pf.tag.video': 'clip',
       'pf.tag.cover': 'pochette',
-      'pf.views': 'vues'
+      'pf.views': 'vues',
+
+      // Session d'écoute privée (listen.html)
+      'listen.meta.title': 'Session d’écoute privée · Ocompos',
+      'listen.meta.desc': 'Un projet inédit, partagé en privé par Ocompos.',
+      'listen.kicker': 'Session privée',
+      'listen.gate.title': 'Inédit. Juste pour tes oreilles.',
+      'listen.gate.lead': 'Entre le mot de passe qu’on t’a envoyé.',
+      'listen.gate.password': 'Mot de passe',
+      'listen.gate.show': 'voir',
+      'listen.gate.hide': 'cacher',
+      'listen.gate.enter': 'Entrer',
+      'listen.gate.wrong': 'Ce mot de passe n’ouvre pas ce projet.',
+      'listen.gate.tooMany': 'Trop d’essais. Attends 15 minutes, puis réessaie.',
+      'listen.gate.noProject': 'Il manque le projet dans ce lien. Vérifie le lien qu’on t’a envoyé.',
+      'listen.gate.noConfig': 'La session d’écoute n’est pas encore activée.',
+      'listen.gate.error': 'Un souci est survenu. Vérifie ta connexion et réessaie.',
+      'listen.gate.expired': 'Ta session a expiré. Entre à nouveau le mot de passe.',
+      'listen.name.title': 'Qui écoute ?',
+      'listen.name.lead': 'Ton nom ou ton Insta, pour que je sache qui écoute.',
+      'listen.name.label': 'Ton nom',
+      'listen.name.go': 'Lancer l’écoute',
+      'listen.loading': 'Ouverture…',
+      'listen.tracks.one': '{n} titre',
+      'listen.tracks.many': '{n} titres',
+      'listen.play': 'Lecture',
+      'listen.pause': 'Pause',
+      'listen.prev': 'Titre précédent',
+      'listen.next': 'Titre suivant',
+      'listen.seek': 'Position dans le titre',
+      'listen.playTrack': 'Écouter {title}',
+      'listen.save': 'Enregistrer {title}',
+      'listen.unsave': 'Retirer {title} des enregistrés',
+      'listen.download': 'Télécharger {title}',
+      'listen.commentsOn': 'Commentaires sur {title}',
+      'listen.comments': 'Commentaires',
+      'listen.comments.empty': 'Pas encore de commentaire sur ce titre. Dis-moi ce que tu entends.',
+      'listen.comment.label': 'Ton commentaire',
+      'listen.comment.placeholder': 'Voix plus forte sur le refrain, moins de reverb à la fin…',
+      'listen.comment.pin': 'Épingler à {t}',
+      'listen.comment.send': 'Envoyer',
+      'listen.comment.tooMany': 'Doucement, puis renvoie.',
+      'listen.comment.jump': 'Écouter à partir de {t}',
+      'listen.owner': 'Ocompos',
+      'listen.you': 'toi',
+      'listen.notYou': 'Tu n’es pas {name} ?',
+      'listen.ownerPreview': 'Aperçu propriétaire : tes écoutes ne sont pas comptées.',
+      'listen.footer': 'Partagé en privé par Ocompos. Merci de ne pas faire tourner le lien ni le mot de passe.',
+      'listen.pickTrack': 'Choisis un titre'
     }
   };
 
@@ -233,7 +329,8 @@
     root.lang = lang;
     root.dataset.lang = lang;
 
-    const page = 'meta.';
+    // <html data-i18n-page="listen"> → listen.meta.title / listen.meta.desc
+    const page = root.dataset.i18nPage ? root.dataset.i18nPage + '.meta.' : 'meta.';
     document.title = t(page + 'title');
     document.querySelectorAll('meta[name="description"], meta[property="og:description"], meta[name="twitter:description"]')
       .forEach(m => m.setAttribute('content', t(page + 'desc')));

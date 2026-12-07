@@ -33,6 +33,7 @@ The site belongs to Ocompos (byocompos), a recording, mixing and mastering engin
 ## Capabilities and Constraints
 
 - **Stack:** a single static page (`index.html`, `style.css`, `script.js`, `i18n.js`), hosted on GitHub Pages at `rossviecode.github.io/portfolio-site`. No framework, no build step, and (since 2026-11-19) no GSAP or Lenis: scrolling is native and motion is CSS. The separate videos / cover-art page was removed on 2026-11-19; the full catalogue lives on the YouTube channel instead.
+- **Private listening room (since 2026-12-07):** `listen.html?p=<slug>` lets artists hear unreleased projects behind a password, save tracks and comment. `admin.html` ("Studio") is the owner's page for projects, uploads and Insights (plays per track and per listener, visits, saves, downloads, comments, live activity). The backend is Supabase (database, private storage, a `room` Edge Function), and Telegram pings the owner on every visit, play, save, download and comment. Setup and limits are in `supabase/README.md`. Both pages are unlisted (`noindex`) and not linked from the landing page. Listeners identify themselves by typing a name, which can't be verified.
 - **Bilingual:** all copy is in English and French through `i18n.js` (`data-i18n` keys). New copy needs both languages.
 - **Services:** recording, mixing and mastering, and nothing else. Sound design is **not** offered (removed from the site 2026-11-17).
 - **No public prices.** Prices never appear on the site, and quotes are given only on WhatsApp.

@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en" data-i18n-page="listen">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Private listening room · Ocompos</title>
+  <meta name="description" content="An unreleased project, shared privately by Ocompos." />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="theme-color" content="#030304" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+
+  <!-- Link preview on WhatsApp / Instagram: generic, never the project's name. -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Ocompos" />
+  <meta property="og:title" content="Private listening room · Ocompos" />
+  <meta property="og:description" content="An unreleased project, shared privately by Ocompos." />
+  <meta property="og:image" content="https://rossviecode.github.io/portfolio-site/resource/og-image.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous">
+  <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&family=Schibsted+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="room.css">
+</head>
+
+<body>
+  <a class="skip-link" href="#main" data-i18n="skip">skip to content</a>
+
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86A1 1 0 0 0 8 5.14Z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path fill="currentColor" d="M7 4h3.5v16H7zM13.5 4H17v16h-3.5z"/></symbol>
+    <symbol id="i-prev" viewBox="0 0 24 24"><path fill="currentColor" d="M6 5h2v14H6zm3.5 7 9.5 6.5v-13z"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path fill="currentColor" d="M16 5h2v14h-2zM5 5.5v13l9.5-6.5z"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path style="fill: var(--heart-fill, none)" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M12 20.3s-7.5-4.6-9.3-9.2C1.6 8.2 3.4 4.8 6.8 4.6c2.1-.1 3.7 1.1 5.2 3 1.5-1.9 3.1-3.1 5.2-3 3.4.2 5.2 3.6 4.1 6.5-1.8 4.6-9.3 9.2-9.3 9.2Z"/></symbol>
+    <symbol id="i-comment" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v9a1.5 1.5 0 0 1-1.5 1.5H10l-4.5 4v-4h0A1.5 1.5 0 0 1 4 14.5z"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></symbol>
+  </svg>
+
+  <header class="topbar">
+    <a class="wordmark" href="./">Ocompos</a>
+    <button class="lang-toggle" type="button" aria-label="Passer le site en français">
+      <span data-lang="en" class="is-active">EN</span><span data-lang="fr">FR</span>
+    </button>
+  </header>
+
+  <main id="main">
+    <!-- Opening / resuming a saved session -->
+    <div class="loading" id="loading"><p data-i18n="listen.loading">Opening…</p></div>
+
+    <!-- Step 1: password. Step 2: name. -->
+    <section class="gate" id="gate" hidden>
+      <div class="gate-card">
+        <div class="gate-disc" aria-hidden="true"></div>
+        <p class="kicker" data-i18n="listen.kicker">Private session</p>
+
+        <form id="pass-form" novalidate>
+          <h1 data-i18n="listen.gate.title">Unreleased. Just for your ears.</h1>
+          <p class="lead" data-i18n="listen.gate.lead">Enter the password you were sent.</p>
+          <label class="field">
+            <span data-i18n="listen.gate.password">Password</span>
+            <span class="input-wrap">
+              <input class="input" id="pass-input" type="password" autocomplete="current-password"
+                autocapitalize="off" spellcheck="false" required />
+              <button class="reveal" type="button" id="pass-reveal" aria-controls="pass-input"
+                aria-pressed="false" data-i18n="listen.gate.show">show</button>
+            </span>
+          </label>
+          <p class="msg" id="pass-msg" role="alert" aria-live="assertive"></p>
+          <button class="btn" type="submit" data-i18n="listen.gate.enter">Enter</button>
+        </form>
+
+        <form id="name-form" novalidate hidden>
+          <h1 data-i18n="listen.name.title">Who’s listening?</h1>
+          <p class="lead" data-i18n="listen.name.lead">Your name or your Instagram, so I know whose ears are on it.</p>
+          <label class="field">
+            <span data-i18n="listen.name.label">Your name</span>
+            <input class="input" id="name-input" type="text" maxlength="40" autocomplete="nickname"
+              autocapitalize="words" required />
+          </label>
+          <p class="msg" id="name-msg" role="alert" aria-live="assertive"></p>
+          <button class="btn" type="submit" data-i18n="listen.name.go">Start listening</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- The project -->
+    <section class="room" id="room" hidden aria-labelledby="room-title">
+      <div class="room-head">
+        <div class="cover" id="room-cover" role="img" aria-hidden="true"></div>
+        <div>
+          <p class="kicker" data-i18n="listen.kicker">Private session</p>
+          <h1 class="room-title" id="room-title"></h1>
+          <p class="room-meta" id="room-meta"></p>
+        </div>
+      </div>
+
+      <p class="owner-note" id="owner-note" data-i18n="listen.ownerPreview" hidden>Owner preview: your plays aren’t counted.</p>
+
+      <ol class="tracklist" id="tracklist"></ol>
+
+      <section class="comments" aria-labelledby="comments-title">
+        <h2 id="comments-title"></h2>
+        <ul class="comment-list" id="comment-list"></ul>
+        <p class="comments-empty" id="comments-empty" data-i18n="listen.comments.empty" hidden>No comments on this track yet.</p>
+
+        <form class="comment-form" id="comment-form" novalidate>
+          <label class="field">
+            <span data-i18n="listen.comment.label">Your comment</span>
+            <textarea class="input" id="comment-input" maxlength="1000" rows="3"
+              data-i18n-attr="placeholder:listen.comment.placeholder"></textarea>
+          </label>
+          <div class="comment-form-row">
+            <label class="check" id="pin-wrap" hidden>
+              <input type="checkbox" id="pin-input" checked />
+              <span id="pin-label"></span>
+            </label>
+            <button class="btn btn--small" type="submit" data-i18n="listen.comment.send">Send</button>
+          </div>
+          <p class="msg" id="comment-msg" role="status" aria-live="polite"></p>
+        </form>
+      </section>
+
+      <footer class="room-foot">
+        <p data-i18n="listen.footer">Shared privately by Ocompos.</p>
+        <button class="link-btn" type="button" id="not-you"></button>
+      </footer>
+    </section>
+  </main>
+
+  <!-- Player -->
+  <div class="player" id="player" hidden>
+    <div class="player-inner">
+      <div class="player-now">
+        <span class="player-title" id="player-title" aria-live="polite"></span>
+        <span class="player-time"><span id="time-cur">0:00</span> / <span id="time-dur">0:00</span></span>
+      </div>
+      <input class="seek" id="seek" type="range" min="0" max="1000" step="1" value="0"
+        data-i18n-attr="aria-label:listen.seek" />
+      <div class="player-controls">
+        <button class="icon-btn" type="button" id="prev-btn" data-i18n-attr="aria-label:listen.prev">
+          <svg class="icon" aria-hidden="true"><use href="#i-prev" /></svg>
+        </button>
+        <button class="play-btn" type="button" id="play-btn" data-i18n-attr="aria-label:listen.play">
+          <svg class="icon" aria-hidden="true"><use href="#i-play" /></svg>
+        </button>
+        <button class="icon-btn" type="button" id="next-btn" data-i18n-attr="aria-label:listen.next">
+          <svg class="icon" aria-hidden="true"><use href="#i-next" /></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="i18n.js"></script>
+  <script src="supabase-config.js"></script>
+  <script src="listen.js"></script>
+</body>
+
+</html>
