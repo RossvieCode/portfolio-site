@@ -320,8 +320,7 @@
     const p = room.project;
     document.title = p.title + ' · Ocompos';
 
-    $('masthead-title').textContent = p.title;
-    $('room-title').textContent = p.title;
+    paintTitle(p.title);
     $('topbar-title').textContent = p.title;
     $('room-artist').textContent = p.artist ? fill('listen.by', { artist: p.artist }) : '';
     [...document.querySelectorAll('.head > *')].forEach((n, i) => n.style.setProperty('--d', i));
@@ -353,17 +352,14 @@
       const main = el('button', 'track-main');
       main.type = 'button';
       main.setAttribute('aria-label', fill('listen.playTrack', { title: tr.title }));
-      const art = el('span', 'track-art');
-      if (room.project.cover_url) art.append(coverImg(room.project.cover_url));
-      const veil = el('span', 'track-veil');
+      const idx = el('span', 'track-idx');
       const eq = el('span', 'eq');
       eq.append(el('i'), el('i'), el('i'));
-      veil.append(icon('i-play'), eq);
-      art.append(veil);
+      idx.append(el('span', 'track-num', String(i + 1)), icon('i-play', 'icon track-hover'), eq);
 
       const text = el('span', 'track-text');
       text.append(el('span', 'track-title', tr.title), el('span', 'track-sub'));
-      main.append(art, text);
+      main.append(idx, text);
       main.addEventListener('click', () => (i === current ? toggle() : play(i)));
 
       const more = el('button', 'track-more');
@@ -454,6 +450,16 @@
     closeMenu();
     if (tr) download(tr, $('menu-download'));
   });
+
+  // "With Carty": a short leading word is set small in italic, the rest heavy.
+  function paintTitle(title) {
+    const h1 = $('room-title');
+    h1.replaceChildren();
+    const m = /^(\S{1,5})\s+(.+)$/.exec(title.trim());
+    if (m) h1.append(el('span', 'mt-lead', m[1].toLowerCase()), ' ', el('span', 'mt-main', m[2]));
+    else h1.append(el('span', 'mt-main', title));
+    h1.setAttribute('aria-label', title);
+  }
 
   // Cheap per-state update: no rebuild, focus stays where it is.
   function paintTrackStates() {

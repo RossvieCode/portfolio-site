@@ -145,12 +145,10 @@ body > * { position: relative; z-index: 1; }
   background: rgba(8, 8, 10, 0.68);
   -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4);
   border: 1px solid rgba(255, 255, 255, 0.12);
-  transition: border-color 0.2s ease, transform 0.2s var(--ease-out);
+  transition: border-color 0.2s ease;
 }
 .brand:hover { border-color: rgba(255, 255, 255, 0.28); }
-.brand:active { transform: scale(0.96); }
 .brand img { display: block; height: 21px; width: auto; filter: brightness(1.7) contrast(1.1) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6)); }
-.topbar.is-solid .brand { background: transparent; border-color: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; padding-left: 4px; }
 .topbar-title {
   margin: 0; min-width: 0; max-width: 46vw; text-align: center;
   font-weight: 700; font-size: 0.98rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
@@ -323,60 +321,81 @@ html[data-lang="en"] .lang-toggle::before { transform: translateX(100%); }
   padding: 0 20px calc(128px + var(--safe-b));
 }
 
-/* --- Masthead: a steel sky with the project's name set huge --- */
+/* --- Masthead: the name, set huge over slow-drifting steel light ---
+   The ground stays night with its stars; three soft lights drift behind the
+   title like the animated covers in a music app. They brighten while a track
+   plays. */
 .masthead {
   position: relative;
   margin-inline: calc(50% - 50vw);
-  height: clamp(360px, 104vw, 540px);
-  padding: calc(86px + env(safe-area-inset-top)) max(24px, calc(50vw - 440px)) 0;
-  background:
-    radial-gradient(120% 70% at 85% 0%, rgba(255, 255, 255, 0.55), transparent 60%),
-    linear-gradient(180deg,
-      color-mix(in oklab, var(--accent) 22%, #f3f4f6) 0%,
-      color-mix(in oklab, var(--accent) 55%, #d9dce1) 26%,
-      color-mix(in oklab, var(--accent) 45%, #50545b) 56%,
-      color-mix(in oklab, var(--accent) 10%, #141518) 80%,
-      var(--ground) 100%);
-  transition: background 1s ease;
-  overflow: hidden;
+  min-height: clamp(320px, 86vw, 420px);
+  padding: calc(96px + env(safe-area-inset-top)) 24px 36px;
+  display: flex; align-items: flex-end; justify-content: center;
+  overflow: hidden; isolation: isolate;
 }
-.masthead::after { /* fine grain, so the sky isn't a flat vector gradient */
-  content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0.18; mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+.aurora {
+  position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 45%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 45%, transparent 100%);
+  opacity: 0.85; transition: opacity 1.6s ease;
 }
-.deck {
-  --disc: min(56vw, 400px);
-  position: absolute; top: calc(70px + env(safe-area-inset-top));
-  right: calc(var(--disc) * -0.36); width: var(--disc);
+.room[data-state="playing"] .aurora { opacity: 1; }
+.aurora i {
+  position: absolute; border-radius: 50%; filter: blur(60px); will-change: transform;
+  animation: drift 24s ease-in-out infinite alternate;
 }
-.record--deck { width: 100%; box-shadow: -18px 30px 60px -18px rgba(0, 0, 0, 0.75), inset 0 0 0 1px rgba(255, 255, 255, 0.08); }
-.room[data-state="playing"] .record--deck { animation-play-state: running; }
-@media (min-width: 900px) {
-  .deck { --disc: 400px; top: 64px; right: max(-120px, calc(50vw - 560px)); }
+.aurora i:nth-child(1) {
+  width: 78vw; height: 78vw; max-width: 720px; max-height: 720px; left: -18%; top: -30%;
+  background: radial-gradient(closest-side, rgb(var(--accent-rgb) / 0.55), transparent);
+}
+.aurora i:nth-child(2) {
+  width: 64vw; height: 64vw; max-width: 600px; max-height: 600px; right: -16%; top: -6%;
+  background: radial-gradient(closest-side, rgba(214, 220, 230, 0.4), transparent);
+  animation-duration: 31s; animation-delay: -9s;
+}
+.aurora i:nth-child(3) {
+  width: 56vw; height: 56vw; max-width: 520px; max-height: 520px; left: 22%; top: 26%;
+  background: radial-gradient(closest-side, rgba(96, 108, 126, 0.5), transparent);
+  animation-duration: 37s; animation-delay: -17s;
+}
+@keyframes drift {
+  0%   { transform: translate3d(0, 0, 0) scale(1); }
+  50%  { transform: translate3d(9%, 7%, 0) scale(1.12); }
+  100% { transform: translate3d(-7%, 4%, 0) scale(0.94); }
 }
 .masthead-title {
-  position: relative; z-index: 1; margin: 0; max-width: 8ch;
+  position: relative; margin: 0;
+  display: grid; justify-items: center; text-align: center;
   font-family: var(--display); font-weight: 900; text-transform: uppercase;
-  font-size: clamp(4rem, 21vw, 6rem); line-height: 0.86; letter-spacing: -0.005em;
-  color: #0a0a0c; text-wrap: balance; overflow-wrap: anywhere;
-  transform-origin: left top;
+  font-size: clamp(4.4rem, 24vw, 6rem); line-height: 0.84; letter-spacing: -0.005em;
+  color: #f4f5f7; text-wrap: balance; overflow-wrap: anywhere;
+  text-shadow: 0 10px 40px rgba(0, 0, 0, 0.45);
+  transform-origin: center bottom;
 }
+.mt-lead {
+  font-family: 'Playfair Display', Georgia, serif; font-style: italic; font-weight: 500;
+  text-transform: none; letter-spacing: 0;
+  font-size: 0.42em; line-height: 1; margin: 0 0 0.06em;
+  color: rgb(var(--accent-rgb));
+  color: color-mix(in oklab, rgb(var(--accent-rgb)) 70%, #fff);
+}
+.mt-main { display: block; }
 @supports (animation-timeline: scroll()) {
   .masthead-title {
     animation: masthead-out linear both;
     animation-timeline: scroll(root);
-    animation-range: 0 340px;
+    animation-range: 0 300px;
   }
-  @keyframes masthead-out { to { opacity: 0; transform: translateY(-36px) scale(0.94); filter: blur(8px); } }
+  @keyframes masthead-out { to { opacity: 0; transform: translateY(-28px) scale(0.95); filter: blur(8px); } }
 }
 
 /* --- Head: name, artist, credit, actions, notes --- */
 .head {
   position: relative; display: grid; justify-items: center; text-align: center;
-  margin-top: clamp(-150px, -26vw, -110px);
+  margin-top: 4px;
 }
 .room-title { margin: 0; font-size: 1.6rem; font-weight: 700; line-height: 1.2; letter-spacing: -0.01em; text-wrap: balance; }
-.room-artist { margin: 4px 0 0; font-size: 1.35rem; color: var(--text); }
+.room-artist { margin: 0; font-size: 1.3rem; font-weight: 500; color: var(--text); }
 .room-artist:empty { display: none; }
 .room-credit { margin: 8px 0 0; font-size: 0.86rem; font-weight: 600; color: var(--text-2); letter-spacing: 0.01em; }
 
@@ -415,7 +434,7 @@ html[data-lang="en"] .lang-toggle::before { transform: translateX(100%); }
 .tracklist { list-style: none; margin: 30px 0 0; padding: 0; border-top: 1px solid var(--line-strong); }
 .track { position: relative; display: grid; grid-template-columns: 1fr auto; align-items: center; }
 .track::before, .track::after { /* hairline under the text; becomes the progress bar on the current track */
-  content: ''; position: absolute; left: 68px; right: 0; bottom: 0; height: 1px; background: var(--line-strong);
+  content: ''; position: absolute; left: 44px; right: 0; bottom: 0; height: 1px; background: var(--line-strong);
 }
 .track:last-child::before { display: none; }
 .track::after {
@@ -425,26 +444,17 @@ html[data-lang="en"] .lang-toggle::before { transform: translateX(100%); }
 .track.is-current::after { opacity: 1; }
 
 .track-main {
-  display: grid; grid-template-columns: 54px 1fr; align-items: center; gap: 14px;
-  min-width: 0; min-height: 72px; padding: 9px 0; text-align: left; border-radius: var(--r-sm);
+  display: grid; grid-template-columns: 30px 1fr; align-items: center; gap: 14px;
+  min-width: 0; min-height: 64px; padding: 10px 0; text-align: left; border-radius: var(--r-sm);
 }
-.track-art {
-  position: relative; width: 54px; height: 54px; border-radius: 7px; overflow: hidden;
-  background: linear-gradient(150deg, #2a2e36, #0f1013 70%);
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 6px 14px -6px rgba(0, 0, 0, 0.7);
-}
-.track-art img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.6s var(--ease-out); }
-.track-veil {
-  position: absolute; inset: 0; display: grid; place-items: center;
-  background: rgba(5, 5, 6, 0.5); opacity: 0; transition: opacity 0.25s ease;
-}
-.track-veil .icon { width: 20px; height: 20px; color: #fff; }
+.track-idx { position: relative; display: grid; place-items: center; height: 24px; }
+.track-num, .track-hover, .eq { grid-area: 1 / 1; transition: opacity 0.2s ease; }
+.track-num { font-size: 1.02rem; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.track-hover { opacity: 0; width: 16px; height: 16px; color: var(--text); }
 .eq { display: none; gap: 2.5px; align-items: flex-end; height: 16px; }
-.eq i { width: 3px; height: 30%; border-radius: 2px; background: #fff; }
-.track.is-current .track-veil { opacity: 1; }
-.track.is-current .track-veil .icon { display: none; }
+.eq i { width: 3px; height: 30%; border-radius: 2px; background: var(--accent); }
+.track.is-current .track-num { opacity: 0; }
 .track.is-current .eq { display: inline-flex; }
-.track.is-current .track-art img { transform: scale(1.06); }
 .track.is-current.is-playing .eq i { animation: eq 0.95s ease-in-out infinite alternate; }
 .track.is-current.is-playing .eq i:nth-child(1) { animation-delay: -0.2s; }
 .track.is-current.is-playing .eq i:nth-child(2) { animation-delay: -0.65s; }
@@ -452,7 +462,8 @@ html[data-lang="en"] .lang-toggle::before { transform: translateX(100%); }
 .track.is-current:not(.is-playing) .eq i:nth-child(2) { height: 60%; }
 @keyframes eq { 0% { height: 22%; } 50% { height: 100%; } 100% { height: 45%; } }
 @media (hover: hover) {
-  .track:not(.is-current) .track-main:hover .track-veil { opacity: 1; }
+  .track:not(.is-current) .track-main:hover .track-num { opacity: 0; }
+  .track:not(.is-current) .track-main:hover .track-hover { opacity: 1; }
   .track-main:hover .track-title { color: #fff; }
 }
 
@@ -622,10 +633,11 @@ button.stamp:hover { background: rgb(var(--accent-rgb) / 0.28); }
 .link-btn:hover { color: var(--text); }
 
 /* First arrival: the sky settles, then the rows */
-.room.is-arriving .masthead { animation: sky-in 0.9s var(--ease-out) backwards; }
+.room.is-arriving .aurora { animation: sky-in 1.4s var(--ease-out) backwards; }
+.room.is-arriving .masthead-title { animation: rise 0.8s var(--ease-out) backwards; }
 .room.is-arriving .head > * { animation: rise 0.7s var(--ease-out) backwards; animation-delay: calc(0.1s + var(--d, 0) * 0.05s); }
 .room.is-arriving .track { animation: rise 0.6s var(--ease-out) backwards; animation-delay: calc(0.3s + var(--i, 0) * 0.04s); }
-@keyframes sky-in { from { opacity: 0.4; filter: brightness(0.6); } }
+@keyframes sky-in { from { opacity: 0; } }
 
 /* ==========================================================================
    MINI PLAYER: a floating capsule
@@ -813,8 +825,8 @@ button.stamp:hover { background: rgb(var(--accent-rgb) / 0.28); }
   .record, .record.is-spinning { animation: none; }
   .loading .record { animation: none; opacity: 0.7; }
   .sheet, .dock, .toast, .sheet-art, .lang-toggle::before, .menu, .drawer, .topbar, .topbar-title { transition-duration: 0.01s; }
-  .masthead-title, .dock-art { animation: none !important; }
-  .room.is-arriving .masthead, .room.is-arriving .head > * { animation: none; }
+  .masthead-title, .dock-art, .aurora i { animation: none !important; }
+  .room.is-arriving .aurora, .room.is-arriving .head > * { animation: none; }
   .sheet-art { transform: none; }
   .room.is-arriving .track, .comment.is-new, .code-cell.is-filled { animation: none; }
   .code.is-shake { animation: none; }
