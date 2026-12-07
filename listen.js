@@ -322,14 +322,21 @@
 
     paintTitle(p.title);
     $('topbar-title').textContent = p.title;
-    $('room-artist').textContent = p.artist ? fill('listen.by', { artist: p.artist }) : '';
+    $('room-artist').textContent = p.artist || '';
     [...document.querySelectorAll('.head > *')].forEach((n, i) => n.style.setProperty('--d', i));
 
 
+    // Album details, the way a music app lists them: Inédit · 7 titres · 24 min
     const n = room.tracks.length;
-    const tracks = fill(n === 1 ? 'listen.tracks.one' : 'listen.tracks.many', { n });
     const mins = totalMinutes();
-    $('list-total').textContent = mins ? fill('listen.total', { tracks, m: mins }) : tracks;
+    $('room-meta').textContent = [
+      t('listen.unreleased'),
+      fill(n === 1 ? 'listen.tracks.one' : 'listen.tracks.many', { n }),
+      mins ? fill('listen.minutes', { m: mins }) : '',
+    ].filter(Boolean).join(' · ');
+
+    $('about-text').textContent = fill('listen.about', { artist: p.artist || p.title });
+    measureAbout();
 
     $('owner-note').hidden = !room.listener.is_owner;
     $('not-you').textContent = fill('listen.notYou', { name: room.listener.name });
@@ -450,6 +457,24 @@
     closeMenu();
     if (tr) download(tr, $('menu-download'));
   });
+
+  // "MORE" only when the description is actually cut off.
+  function measureAbout() {
+    const box = $('about'), more = $('about-more');
+    const open = box.classList.contains('is-open');
+    more.textContent = t(open ? 'listen.less' : 'listen.more');
+    more.setAttribute('aria-expanded', String(open));
+    if (open) { more.hidden = false; return; }
+    requestAnimationFrame(() => {
+      const txt = $('about-text');
+      more.hidden = txt.scrollHeight <= txt.clientHeight + 2;
+    });
+  }
+  $('about-more').addEventListener('click', () => {
+    $('about').classList.toggle('is-open');
+    measureAbout();
+  });
+  if ('ResizeObserver' in window) new ResizeObserver(() => { if (room) measureAbout(); }).observe($('about-text'));
 
   // "With Carty": a short leading word in steel, the rest in white, same face.
   function paintTitle(title) {
@@ -796,6 +821,7 @@
       order = room.tracks.map((_, i) => i);
     }
     $('shuffle-btn').setAttribute('aria-pressed', String(on));
+    $('sheet-shuffle').setAttribute('aria-pressed', String(on));
     renderPlayer();
   }
   $('shuffle-btn').addEventListener('click', () => {
@@ -870,7 +896,6 @@
     if (tr) {
       $('sheet-title').textContent = tr.title;
       $('sheet-artist').textContent = room.project.artist || 'Ocompos';
-      $('sheet-context').textContent = fill('listen.nowPlaying', { project: room.project.title });
       const art = $('sheet-art');
       if (room.project.cover_url && !art.firstChild) art.append(coverImg(room.project.cover_url));
       paintHeart($('sheet-save'), tr);
@@ -914,7 +939,7 @@
   let commentShown = '';
   function updateSheetComment() {
     const label = audio.currentTime > 0 ? fill('listen.commentHere', { t: fmtTime(audio.currentTime) }) : t('listen.commentTrack');
-    if (label !== commentShown) { $('sheet-comment-label').textContent = label; commentShown = label; }
+    if (label !== commentShown) { $('sheet-comment').setAttribute('aria-label', label); commentShown = label; }
   }
 
   // Smooth progress while playing; timeupdate alone only fires ~4×/s.
@@ -1019,6 +1044,15 @@
 
   $('dock-open').addEventListener('click', openSheet);
   $('sheet-close').addEventListener('click', () => { closeSheet(); $('dock-open').focus({ preventScroll: true }); });
+  $('sheet-more').addEventListener('click', () => { if (current >= 0) openMenu(current, $('sheet-more')); });
+  $('sheet-shuffle').addEventListener('click', () => { if (room) setShuffle(!shuffled); });
+  $('sheet-list').addEventListener('click', () => {
+    closeSheet();
+    setTimeout(() => {
+      const row = rows[current] || $('tracklist');
+      row.scrollIntoView({ behavior: reduced.matches ? 'auto' : 'smooth', block: 'center' });
+    }, reduced.matches ? 0 : 300);
+  });
   $('sheet-comment').addEventListener('click', () => {
     const tr = room && room.tracks[current];
     if (!tr) return;
@@ -1029,7 +1063,7 @@
   // Swipe down on the sheet's artwork / header to close it.
   let touchY = null;
   sheet.addEventListener('touchstart', (e) => {
-    if (e.target.closest('.seek')) return;
+    if (e.target.closest('.seek, .sheet-tools, .transport')) return;
     touchY = e.touches[0].clientY;
   }, { passive: true });
   sheet.addEventListener('touchend', (e) => {

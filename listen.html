@@ -22,7 +22,7 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous">
-  <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="listen.css">
 </head>
 
@@ -47,6 +47,8 @@
     <symbol id="i-close" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" d="M6.5 6.5l11 11m0-11-11 11"/></symbol>
     <symbol id="i-wa" viewBox="0 0 24 24"><path fill="currentColor" d="M12.04 2.5a9.43 9.43 0 0 0-8.1 14.27L2.6 21.5l4.86-1.27A9.43 9.43 0 1 0 12.04 2.5Zm0 17.2a7.8 7.8 0 0 1-3.97-1.09l-.29-.17-2.88.76.77-2.81-.19-.29a7.82 7.82 0 1 1 6.56 3.6Zm4.29-5.85c-.23-.12-1.39-.69-1.6-.76-.22-.08-.37-.12-.53.11-.16.24-.61.77-.75.93-.14.16-.27.18-.51.06a6.4 6.4 0 0 1-3.17-2.77c-.24-.41.24-.38.68-1.27.07-.16.04-.3-.02-.41-.06-.12-.53-1.27-.72-1.74-.19-.46-.39-.39-.53-.4h-.45a.87.87 0 0 0-.63.29 2.65 2.65 0 0 0-.82 1.97c0 1.16.85 2.29.97 2.45.12.16 1.67 2.55 4.05 3.58 1.5.65 2.09.7 2.84.59.46-.07 1.39-.57 1.59-1.12.2-.55.2-1.03.14-1.12-.06-.1-.21-.16-.45-.28Z"/></symbol>
     <symbol id="i-yt" viewBox="0 0 24 24"><path fill="currentColor" d="M21.6 7.2a2.5 2.5 0 0 0-1.76-1.77C18.29 5 12 5 12 5s-6.29 0-7.84.43A2.5 2.5 0 0 0 2.4 7.2 26 26 0 0 0 2 12a26 26 0 0 0 .4 4.8 2.5 2.5 0 0 0 1.76 1.77C5.71 19 12 19 12 19s6.29 0 7.84-.43a2.5 2.5 0 0 0 1.76-1.77A26 26 0 0 0 22 12a26 26 0 0 0-.4-4.8ZM10 15V9l5.2 3L10 15Z"/></symbol>
+    <symbol id="i-rew" viewBox="0 0 24 24"><path fill="currentColor" d="M21.2 6.6v10.8c0 .8-.9 1.3-1.6.8L12 12.8a1 1 0 0 1 0-1.6l7.6-5.4c.7-.5 1.6 0 1.6.8Zm-9.6 0v10.8c0 .8-.9 1.3-1.6.8l-7.6-5.4a1 1 0 0 1 0-1.6L10 5.8c.7-.5 1.6 0 1.6.8Z"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.5" cy="6.5" r="1.3" fill="currentColor"/><circle cx="4.5" cy="12" r="1.3" fill="currentColor"/><circle cx="4.5" cy="17.5" r="1.3" fill="currentColor"/></symbol>
     <symbol id="i-pin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.75"/><path fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" d="M12 7.5V12l3 2"/></symbol>
   </svg>
 
@@ -117,7 +119,7 @@
 
       <div class="head">
         <p class="room-artist" id="room-artist"></p>
-        <p class="room-credit" data-i18n="listen.credit">Mix &amp; master by Ocompos</p>
+        <p class="room-meta" id="room-meta"></p>
 
         <div class="head-actions">
           <button class="round-btn" type="button" id="shuffle-btn" aria-pressed="false" data-i18n-attr="aria-label:listen.shuffle">
@@ -135,12 +137,16 @@
             <span class="badge" id="comment-badge" hidden></span>
           </button>
         </div>
+
+        <div class="about" id="about">
+          <p class="about-text" id="about-text"></p>
+          <button class="about-more" type="button" id="about-more" aria-expanded="false" hidden></button>
+        </div>
       </div>
 
       <p class="owner-note" id="owner-note" data-i18n="listen.ownerPreview" hidden>Aperçu propriétaire : tes écoutes ne sont pas comptées.</p>
 
       <ol class="tracklist" id="tracklist"></ol>
-      <p class="list-total" id="list-total"></p>
 
 
       <!-- Footer: the portfolio and a way to reach Ocompos -->
@@ -152,7 +158,7 @@
               <img src="resource/logo-ocompos.png" alt="" width="1100" height="378" decoding="async" />
             </picture>
           </a>
-          <p class="studio-title" data-i18n="listen.pf.title">Mix &amp; master by Ocompos</p>
+          <p class="studio-title" data-i18n="listen.pf.title">Sound Engineer</p>
           <div class="studio-links">
             <a class="btn btn--primary btn--sm" href="./">
               <span data-i18n="listen.pf.cta">Portfolio</span>
@@ -199,13 +205,7 @@
   <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" hidden>
     <div class="sheet-ambient" id="sheet-ambient" aria-hidden="true"></div>
     <div class="sheet-inner">
-      <div class="sheet-top">
-        <button class="icon-btn" type="button" id="sheet-close" data-i18n-attr="aria-label:listen.closePlayer">
-          <svg class="icon" aria-hidden="true"><use href="#i-down" /></svg>
-        </button>
-        <p class="sheet-context" id="sheet-context"></p>
-        <span class="icon-btn-spacer" aria-hidden="true"></span>
-      </div>
+      <button class="sheet-grab" type="button" id="sheet-close" data-i18n-attr="aria-label:listen.closePlayer"><span></span></button>
 
       <div class="sheet-art" id="sheet-art"></div>
 
@@ -216,6 +216,9 @@
         </div>
         <button class="icon-btn heart-btn" type="button" id="sheet-save" aria-pressed="false">
           <svg class="icon" aria-hidden="true"><use href="#i-heart" /></svg>
+        </button>
+        <button class="icon-btn" type="button" id="sheet-more" aria-haspopup="dialog" data-i18n-attr="aria-label:listen.optionsShort">
+          <svg class="icon" aria-hidden="true"><use href="#i-more" /></svg>
         </button>
       </div>
 
@@ -229,24 +232,31 @@
       </div>
 
       <div class="transport">
-        <button class="icon-btn icon-btn--lg" type="button" id="prev-btn" data-i18n-attr="aria-label:listen.prev">
-          <svg class="icon" aria-hidden="true"><use href="#i-prev" /></svg>
+        <button class="glyph-btn" type="button" id="prev-btn" data-i18n-attr="aria-label:listen.prev">
+          <svg class="icon" aria-hidden="true"><use href="#i-rew" /></svg>
         </button>
-        <button class="big-play" type="button" id="play-btn" data-i18n-attr="aria-label:listen.play">
+        <button class="glyph-btn glyph-btn--main" type="button" id="play-btn" data-i18n-attr="aria-label:listen.play">
           <span class="pp" aria-hidden="true">
             <svg class="icon pp-play"><use href="#i-play" /></svg>
             <svg class="icon pp-pause"><use href="#i-pause" /></svg>
           </span>
         </button>
-        <button class="icon-btn icon-btn--lg" type="button" id="next-btn" data-i18n-attr="aria-label:listen.next">
-          <svg class="icon" aria-hidden="true"><use href="#i-next" /></svg>
+        <button class="glyph-btn" type="button" id="next-btn" data-i18n-attr="aria-label:listen.next">
+          <svg class="icon" aria-hidden="true"><use href="#i-fwd" /></svg>
         </button>
       </div>
 
-      <button class="chip chip--wide" type="button" id="sheet-comment">
-        <svg class="icon" aria-hidden="true"><use href="#i-comment" /></svg>
-        <span id="sheet-comment-label"></span>
-      </button>
+      <div class="sheet-tools">
+        <button class="tool-btn" type="button" id="sheet-comment">
+          <svg class="icon" aria-hidden="true"><use href="#i-comment" /></svg>
+        </button>
+        <button class="tool-btn" type="button" id="sheet-shuffle" aria-pressed="false" data-i18n-attr="aria-label:listen.shuffle">
+          <svg class="icon" aria-hidden="true"><use href="#i-shuffle" /></svg>
+        </button>
+        <button class="tool-btn" type="button" id="sheet-list" data-i18n-attr="aria-label:listen.queue">
+          <svg class="icon" aria-hidden="true"><use href="#i-list" /></svg>
+        </button>
+      </div>
     </div>
   </div>
 
