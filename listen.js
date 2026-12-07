@@ -276,6 +276,7 @@
 
   $('not-you').addEventListener('click', () => {
     audio.pause();
+    closeComments();
     shuffled = false;
     order = [];
     closeSheet(true);
@@ -335,6 +336,7 @@
 
     $('owner-note').hidden = !room.listener.is_owner;
     $('not-you').textContent = fill('listen.notYou', { name: room.listener.name });
+    $('contact-wa').href = 'https://wa.me/250791207108?text=' + encodeURIComponent(fill('listen.wa.msg', { project: p.title }));
     $('shuffle-btn').setAttribute('aria-pressed', String(shuffled));
     if (order.length !== n) order = room.tracks.map((_, i) => i);
 
@@ -550,14 +552,36 @@
   // ------------------------------------------------------------------------
   // Comments
   // ------------------------------------------------------------------------
+  const drawer = $('comments');
+  const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
+
   function openComments(trackId, pin) {
+    if (!trackId) return;
     commentsFor = trackId;
     renderComments();
     $('pin-btn').setAttribute('aria-pressed', String(pin !== false));
     updatePin();
-    $('comments').scrollIntoView({ behavior: reduced.matches ? 'auto' : 'smooth', block: 'start' });
-    $('comment-input').focus({ preventScroll: true });
+    if (!drawer.open) {
+      if (drawer.showModal) drawer.showModal(); else drawer.setAttribute('open', '');
+    }
+    const body = $('comments-body');
+    body.scrollTop = body.scrollHeight;
+    // On a phone, don't throw the keyboard up before they've read the thread.
+    if (finePointer.matches || pin) $('comment-input').focus({ preventScroll: true });
   }
+  function closeComments() {
+    if (drawer.close) drawer.close(); else drawer.removeAttribute('open');
+  }
+  $('comments-close').addEventListener('click', closeComments);
+  drawer.addEventListener('click', (e) => { if (e.target === drawer) closeComments(); });   // tap outside
+  let drawerY = null;
+  drawer.addEventListener('touchstart', (e) => {
+    drawerY = e.target.closest('.drawer-head') ? e.touches[0].clientY : null;
+  }, { passive: true });
+  drawer.addEventListener('touchend', (e) => {
+    if (drawerY != null && e.changedTouches[0].clientY - drawerY > 70) closeComments();
+    drawerY = null;
+  });
 
   function renderComments(newId) {
     const tr = room.tracks.find((x) => x.id === commentsFor);
@@ -595,6 +619,13 @@
     });
     updatePin();
     paintMarks();
+
+    const total = room.comments.length;
+    const badge = $('comment-badge');
+    badge.hidden = !total;
+    badge.textContent = total > 99 ? '99+' : String(total);
+    $('to-comments').setAttribute('aria-label', total ? t('listen.comments') + ' (' + total + ')' : t('listen.comments'));
+    if (newId) { const b = $('comments-body'); b.scrollTop = b.scrollHeight; }
   }
 
   let pinShown = '';
@@ -958,9 +989,11 @@
   function setMediaSession(tr) {
     if (!('mediaSession' in navigator) || !tr) return;
     const art = room.project.cover_url ? [{ src: room.project.cover_url, sizes: '1200x1200' }] : [];
-    navigator.mediaSession.metadata = new MediaMetadata({
-      title: tr.title, artist: room.project.artist || 'Ocompos', album: room.project.title, artwork: art,
-    });
+    try {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: tr.title, artist: room.project.artist || 'Ocompos', album: room.project.title, artwork: art,
+      });
+    } catch (e) { /* lock-screen info is a nicety, never a blocker */ }
     const set = (a, fn) => { try { navigator.mediaSession.setActionHandler(a, fn); } catch (e) { /* unsupported */ } };
     set('play', () => toggle());
     set('pause', () => audio.pause());
@@ -1048,6 +1081,7 @@
 
   function sessionLost() {
     audio.pause();
+    closeComments();
     closeSheet(true);
     store.del(TOKEN_KEY);
     room = null;

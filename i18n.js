@@ -174,8 +174,12 @@
       'listen.toComments': 'Go to comments',
       'listen.home': 'Ocompos portfolio',
       'listen.pf.title': 'Mixed and mastered by Ocompos',
-      'listen.pf.body': 'Turning emotion into sound. Recording, mix and mastering: hear the rest of the work.',
-      'listen.pf.cta': 'See the portfolio'
+      'listen.pf.body': 'Turning emotion into sound. Recording, mix and mastering: hear the rest of the work, or tell me about your next track.',
+      'listen.pf.cta': 'See the portfolio',
+      'listen.contact': 'Message Ocompos',
+      'listen.youtube': 'Ocompos on YouTube',
+      'listen.close': 'Close',
+      'listen.wa.msg': 'Hi Ocompos, I just listened to “{project}”.'
     },
 
     fr: {
@@ -341,8 +345,12 @@
       'listen.toComments': 'Aller aux commentaires',
       'listen.home': 'Portfolio Ocompos',
       'listen.pf.title': 'Mixé et masterisé par Ocompos',
-      'listen.pf.body': 'Transformer l’émotion en son. Enregistrement, mix et mastering : écoute le reste du travail.',
-      'listen.pf.cta': 'Voir le portfolio'
+      'listen.pf.body': 'Transformer l’émotion en son. Enregistrement, mix et mastering : écoute le reste du travail, ou parle-moi de ton prochain son.',
+      'listen.pf.cta': 'Voir le portfolio',
+      'listen.contact': 'Écrire à Ocompos',
+      'listen.youtube': 'Ocompos sur YouTube',
+      'listen.close': 'Fermer',
+      'listen.wa.msg': 'Salut Ocompos, je viens d’écouter « {project} ».'
     }
   };
 
