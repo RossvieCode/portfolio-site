@@ -765,6 +765,47 @@ button.stamp:hover { background: rgb(var(--accent-rgb) / 0.28); }
 }
 .sheet[data-state="playing"] .sheet-art img { transform: none; }
 
+/* Living artwork: a slow camera move, smoke in the black, light across the chrome.
+   Everything runs only while the music plays and freezes in place on pause. */
+.sheet-art { isolation: isolate; }
+.sheet-art img {
+  animation: art-camera 26s ease-in-out infinite alternate paused;
+  will-change: scale, translate;
+}
+.art-smoke, .art-shine { position: absolute; pointer-events: none; }
+.art-smoke {
+  z-index: 2; top: -10%; left: -10%; right: -600px; bottom: -600px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006' numOctaves='4' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 .78 0 0 0 0 .8 0 0 0 0 .84 0 0 0 1.6 -.75'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 600px 600px;
+  mix-blend-mode: screen; opacity: 0.32;
+  animation: art-smoke 48s linear infinite paused;
+  will-change: transform;
+}
+.art-shine {
+  z-index: 1; top: -20%; bottom: -20%; left: 0; width: 55%;
+  background: linear-gradient(100deg, transparent 22%, rgba(255, 255, 255, 0.45) 42%, rgba(255, 255, 255, 0.95) 50%, rgba(255, 255, 255, 0.45) 58%, transparent 78%);
+  mix-blend-mode: overlay;             /* lights the metal, leaves the black untouched */
+  transform: translateX(-120%) skewX(-12deg);
+  animation: art-shine 9s cubic-bezier(0.45, 0, 0.25, 1) 1.2s infinite paused;
+}
+.sheet[data-state="playing"] .sheet-art img,
+.sheet[data-state="playing"] .art-smoke,
+.sheet[data-state="playing"] .art-shine { animation-play-state: running; }
+
+@keyframes art-camera {
+  from { scale: 1; translate: 0 0; }
+  50%  { scale: 1.1; translate: -1.5% 2%; }
+  to   { scale: 1.16; translate: 1.5% -1%; }
+}
+@keyframes art-smoke {
+  from { transform: translate3d(0, 0, 0); }
+  to   { transform: translate3d(-600px, -600px, 0); }
+}
+@keyframes art-shine {
+  0%       { transform: translateX(-120%) skewX(-12deg); }
+  38%, 100% { transform: translateX(260%) skewX(-12deg); }
+}
+
 /* Wider screens: the art becomes a floating square again */
 @media (min-width: 600px) {
   .sheet-art {
@@ -858,7 +899,9 @@ button.stamp:hover { background: rgb(var(--accent-rgb) / 0.28); }
   .sheet, .dock, .toast, .sheet-art, .lang-toggle::before, .menu, .drawer, .topbar, .topbar-title { transition-duration: 0.01s; }
   .masthead-title, .dock-art, .aurora i { animation: none !important; }
   .room.is-arriving .aurora, .room.is-arriving .head > * { animation: none; }
-  .sheet-art img { transform: none; }
+  .sheet-art img { transform: none; animation: none; }
+  .art-smoke, .art-shine { animation: none; }
+  .art-shine { display: none; }
   .room.is-arriving .track, .comment.is-new, .code-cell.is-filled { animation: none; }
   .code.is-shake { animation: none; }
   .track.is-current.is-playing .eq i { animation: none; height: 70%; }

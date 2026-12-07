@@ -897,7 +897,7 @@
       $('sheet-title').textContent = tr.title;
       $('sheet-artist').textContent = room.project.artist || 'Ocompos';
       const art = $('sheet-art');
-      if (room.project.cover_url && !art.firstChild) art.append(coverImg(room.project.cover_url));
+      if (room.project.cover_url && !art.querySelector('img')) art.prepend(coverImg(room.project.cover_url));
       paintHeart($('sheet-save'), tr);
     }
     $('prev-btn').disabled = !tr;
