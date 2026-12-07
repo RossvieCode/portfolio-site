@@ -1,0 +1,8 @@
+supabase/
+.impeccable/
+.claude/
+PRODUCT.md
+.gitignore
+.vercelignore
+.env*
+.vercel/

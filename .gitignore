@@ -1,3 +1,7 @@
 supabase/.temp/
 supabase/.branches/
 .env
+.vercel/
+
+.vercel
+.env*
