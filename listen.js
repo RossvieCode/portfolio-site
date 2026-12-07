@@ -1,8 +1,8 @@
 /* ==========================================================================
    LISTENING ROOM — listen.html?p=<project-slug>
-   Name + 4-digit code → private tracklist with player, saves, downloads and
-   per-track comments. Everything goes through the `room` Edge Function;
-   audio comes from short-lived signed URLs.
+   Name + 4-digit code → private tracklist, mini player, "now playing" sheet,
+   saves, downloads and per-track comments. Everything goes through the
+   `room` Edge Function; audio comes from short-lived signed URLs.
 
    A play is reported once the listener has actually heard 30 s of a track
    (or half of it, if it is shorter than a minute). Seeking doesn't count.
@@ -13,6 +13,7 @@
   const cfg = window.OCOMPOS_SUPABASE || {};
   const ENDPOINT = cfg.url ? cfg.url.replace(/\/+$/, '') + '/functions/v1/room' : '';
   const slug = (new URLSearchParams(location.search).get('p') || '').trim().toLowerCase();
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   const t = (key) => (window.i18n ? window.i18n.t(key) : key);
   const fill = (key, vars) => t(key).replace(/\{(\w+)\}/g, (_, k) => (vars[k] ?? ''));
@@ -59,8 +60,7 @@
   // ------------------------------------------------------------------------
   async function api(action, payload = {}) {
     const headers = { 'content-type': 'application/json', apikey: cfg.anonKey };
-    // Legacy anon keys are JWTs and may also go in Authorization;
-    // new sb_publishable_ keys must not.
+    // Legacy anon keys are JWTs and may also go in Authorization; sb_publishable_ keys must not.
     if (cfg.anonKey && !cfg.anonKey.startsWith('sb_')) headers.authorization = 'Bearer ' + cfg.anonKey;
     const res = await fetch(ENDPOINT, { method: 'POST', headers, body: JSON.stringify({ action, ...payload }) });
     let data = {};
@@ -74,21 +74,20 @@
   }
 
   // ------------------------------------------------------------------------
-  // Formatting
+  // Helpers
   // ------------------------------------------------------------------------
   const fmtTime = (s) => {
     if (!isFinite(s) || s < 0) s = 0;
     return Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
   };
-  const lang = () => (window.i18n && window.i18n.lang) || 'en';
+  const lang = () => (window.i18n && window.i18n.lang) || 'fr';
   const fmtAgo = (iso) => {
     const diff = (new Date(iso).getTime() - Date.now()) / 1000;
     const rtf = new Intl.RelativeTimeFormat(lang(), { numeric: 'auto' });
-    const steps = [[60, 'second'], [3600, 'minute', 60], [86400, 'hour', 3600], [604800, 'day', 86400]];
     const abs = Math.abs(diff);
     if (abs < 45) return rtf.format(0, 'second');
-    for (const [limit, unit, div] of steps) {
-      if (abs < limit) return rtf.format(Math.round(diff / (div || 1)), unit);
+    for (const [limit, unit, div] of [[3600, 'minute', 60], [86400, 'hour', 3600], [604800, 'day', 86400]]) {
+      if (abs < limit) return rtf.format(Math.round(diff / div), unit);
     }
     return new Intl.DateTimeFormat(lang(), { day: 'numeric', month: 'short' }).format(new Date(iso));
   };
@@ -98,30 +97,59 @@
     if (text != null) n.textContent = text;
     return n;
   };
-  const svgUse = (id) => {
+  const icon = (id, cls = 'icon') => {
     const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    s.setAttribute('class', 'icon');
+    s.setAttribute('class', cls);
     s.setAttribute('aria-hidden', 'true');
     const u = document.createElementNS('http://www.w3.org/2000/svg', 'use');
     u.setAttribute('href', '#' + id);
     s.appendChild(u);
     return s;
   };
+  const hue = (name) => [...String(name)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
+  const coverImg = (url) => {
+    const img = el('img');
+    img.alt = '';
+    img.decoding = 'async';
+    img.src = url;
+    return img;
+  };
+  // Smooth swap between views where the browser can (the record carries over).
+  const transition = (fn) => {
+    if (document.startViewTransition && !reduced.matches) document.startViewTransition(fn);
+    else fn();
+  };
+
+  let toastTimer;
+  function toast(msg) {
+    const n = $('toast');
+    n.textContent = msg;
+    n.hidden = false;
+    void n.offsetWidth;
+    n.classList.add('is-in');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      n.classList.remove('is-in');
+      setTimeout(() => { n.hidden = true; }, 500);
+    }, 2200);
+  }
 
   // ------------------------------------------------------------------------
   // State
   // ------------------------------------------------------------------------
   let room = null;              // payload from enter/resume
   let token = null;
-  let current = -1;             // index of loaded track
+  let current = -1;             // index of the loaded track
   let commentsFor = null;       // track id shown in the comments section
   let heard = 0;                // seconds actually listened, this play-through
   let counted = false;          // play already reported for this play-through
   let lastTime = 0;
   let refreshing = null;
+  let rows = [];                // <li> per track, for state updates without a rebuild
 
   const audio = new Audio();
   audio.preload = 'metadata';
+  const playing = () => !audio.paused && current >= 0;
 
   // ------------------------------------------------------------------------
   // Views
@@ -130,14 +158,40 @@
     $('loading').hidden = view !== 'loading';
     $('gate').hidden = view !== 'gate';
     $('room').hidden = view !== 'room';
-    $('player').hidden = view !== 'room';
+    if (view !== 'room') { $('dock').hidden = true; $('dock').classList.remove('is-in'); }
   };
 
-  function gateMessage(key, form = 'pass') {
-    const m = $(form + '-msg');
+  // ------------------------------------------------------------------------
+  // Gate: name + 4-digit code
+  // ------------------------------------------------------------------------
+  const codeInput = $('pass-input');
+  const cells = [...document.querySelectorAll('.code-cell')];
+
+  function paintCode() {
+    const v = codeInput.value;
+    cells.forEach((c, i) => {
+      const had = c.textContent;
+      c.textContent = v[i] || '';
+      c.classList.toggle('is-filled', !!v[i]);
+      if (v[i] && had !== v[i]) { c.classList.remove('is-filled'); void c.offsetWidth; c.classList.add('is-filled'); }
+      c.classList.toggle('is-active', i === Math.min(v.length, 3));
+    });
+  }
+
+  function gateMessage(key) {
+    const m = $('pass-msg');
     m.dataset.key = key || '';
     m.textContent = key ? t(key) : '';
     m.classList.toggle('is-error', !!key);
+  }
+
+  function codeError() {
+    const code = $('code');
+    code.classList.add('is-error');
+    code.classList.remove('is-shake');
+    void code.offsetWidth;
+    code.classList.add('is-shake');
+    if (navigator.vibrate) navigator.vibrate(30);
   }
 
   function showGate(messageKey) {
@@ -145,13 +199,14 @@
     gateMessage(messageKey);
     if (!ENDPOINT || !slug) {
       $('name-input').disabled = true;
-      $('pass-input').disabled = true;
-      $('pass-form').querySelector('[type=submit]').disabled = true;
+      codeInput.disabled = true;
+      $('enter-btn').disabled = true;
       return;
     }
     const known = store.get(NAME_KEY);
     if (typeof known === 'string' && !$('name-input').value) $('name-input').value = known;
-    setTimeout(() => ($('name-input').value ? $('pass-input') : $('name-input')).focus(), 50);
+    paintCode();
+    setTimeout(() => ($('name-input').value ? codeInput : $('name-input')).focus({ preventScroll: true }), 60);
   }
 
   const errorKey = (err) => {
@@ -160,49 +215,66 @@
     return 'listen.gate.error';
   };
 
-  // ------------------------------------------------------------------------
-  // Gate: name + project code, one step
-  // ------------------------------------------------------------------------
-  $('pass-input').addEventListener('input', (e) => {
-    e.target.value = e.target.value.replace(/\D+/g, '');
+  codeInput.addEventListener('input', () => {
+    codeInput.value = codeInput.value.replace(/\D+/g, '').slice(0, 4);
+    $('code').classList.remove('is-error');
+    if ($('pass-msg').dataset.key) gateMessage('');
+    paintCode();
+    // Four digits and a name: go, no extra tap.
+    if (codeInput.value.length === 4 && $('name-input').value.trim()) $('pass-form').requestSubmit();
+  });
+  ['focus', 'blur', 'click', 'keyup'].forEach((e) => codeInput.addEventListener(e, paintCode));
+  $('name-input').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); codeInput.focus(); }
   });
 
   $('pass-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const name = $('name-input').value.replace(/\s+/g, ' ').trim();
-    const code = $('pass-input').value.trim();
+    const code = codeInput.value;
     if (!name) { gateMessage('listen.gate.needName'); $('name-input').focus(); return; }
-    if (!code) { gateMessage('listen.gate.needCode'); $('pass-input').focus(); return; }
-    const btn = e.submitter || $('pass-form').querySelector('[type=submit]');
-    btn.disabled = true;
+    if (code.length < 4) { gateMessage('listen.gate.needCode'); codeError(); codeInput.focus(); return; }
+    const btn = $('enter-btn');
+    if (btn.classList.contains('is-busy')) return;
+    btn.classList.add('is-busy');
+    btn.setAttribute('aria-label', t('listen.checking'));
     gateMessage('');
     try {
       const data = await api('enter', { slug, password: code, name, device_id: deviceId(), owner_jwt: ownerJwt() });
-      $('pass-input').value = '';
       store.set(NAME_KEY, data.listener.name);
-      openRoom(data);
+      codeInput.value = '';
+      paintCode();
+      transition(() => openRoom(data, true));
+      toast(fill('listen.toast.welcome', { name: data.listener.name }));
     } catch (err) {
       gateMessage(errorKey(err));
-      $('pass-input').select();
+      codeError();
+      codeInput.value = '';
+      paintCode();
+      codeInput.focus();
     } finally {
-      btn.disabled = false;
+      btn.classList.remove('is-busy');
+      btn.removeAttribute('aria-label');
     }
   });
 
   $('not-you').addEventListener('click', () => {
     audio.pause();
+    closeSheet(true);
     store.del(TOKEN_KEY);
     store.del(NAME_KEY);
     room = null;
     token = null;
+    current = -1;
     $('name-input').value = '';
-    showGate();
+    clearAmbient();
+    transition(() => showGate());
   });
 
   // ------------------------------------------------------------------------
   // Room
   // ------------------------------------------------------------------------
-  function openRoom(data) {
+  function openRoom(data, arriving) {
     token = data.token;
     store.set(TOKEN_KEY, token);
     room = data;
@@ -210,7 +282,18 @@
     if (!commentsFor && room.tracks[0]) commentsFor = room.tracks[0].id;
     show('room');
     renderRoom();
+    setAmbient(room.project.cover_url);
+    if (arriving) {
+      const r = $('room');
+      r.classList.add('is-arriving');
+      setTimeout(() => r.classList.remove('is-arriving'), 1400);
+    }
     schedulePoll();
+  }
+
+  function totalMinutes() {
+    const s = room.tracks.reduce((sum, tr) => sum + (Number(tr.duration_s) || 0), 0);
+    return Math.round(s / 60);
   }
 
   function renderRoom() {
@@ -220,19 +303,18 @@
 
     const cover = $('room-cover');
     cover.replaceChildren();
-    if (p.cover_url) {
-      const img = el('img', 'cover');
-      img.src = p.cover_url;
-      img.alt = '';
-      img.decoding = 'async';
-      cover.replaceWith(img);
-      img.id = 'room-cover';
-    }
+    if (p.cover_url) cover.append(coverImg(p.cover_url));
+    else cover.append(el('span', 'cover-fallback', p.title));
 
     $('room-title').textContent = p.title;
     const n = room.tracks.length;
-    $('room-meta').textContent = [p.artist, fill(n === 1 ? 'listen.tracks.one' : 'listen.tracks.many', { n })]
-      .filter(Boolean).join(' · ');
+    const meta = $('room-meta');
+    meta.replaceChildren();
+    if (p.artist) { meta.append(el('b', null, p.artist), ' · '); }
+    meta.append(fill(n === 1 ? 'listen.tracks.one' : 'listen.tracks.many', { n }));
+    const mins = totalMinutes();
+    if (mins) meta.append(' · ' + fill('listen.minutes', { m: mins }));
+
     $('owner-note').hidden = !room.listener.is_owner;
     $('not-you').textContent = fill('listen.notYou', { name: room.listener.name });
 
@@ -241,85 +323,159 @@
     renderPlayer();
   }
 
-  function commentCount(trackId) {
-    return room.comments.filter((c) => c.track_id === trackId).length;
-  }
-
   function renderTracks() {
     const list = $('tracklist');
     list.replaceChildren();
-    room.tracks.forEach((tr, i) => {
+    rows = room.tracks.map((tr, i) => {
       const li = el('li', 'track');
-      li.classList.toggle('is-current', i === current);
-      li.classList.toggle('is-playing', i === current && !audio.paused);
+      li.style.setProperty('--i', i);
 
       const main = el('button', 'track-main');
       main.type = 'button';
       main.setAttribute('aria-label', fill('listen.playTrack', { title: tr.title }));
-      if (i === current) main.setAttribute('aria-current', 'true');
-      const num = el('span', 'track-num');
-      if (i === current) {
-        const eq = el('span', 'eq');
-        eq.setAttribute('aria-hidden', 'true');
-        eq.append(el('i'), el('i'), el('i'));
-        num.append(eq);
-      } else {
-        num.textContent = String(i + 1);
-      }
+      const idx = el('span', 'track-idx');
+      const eq = el('span', 'eq');
+      eq.append(el('i'), el('i'), el('i'));
+      idx.append(el('span', 'track-num', String(i + 1)), icon('i-play', 'icon track-hover'), eq);
+
       const text = el('span', 'track-text');
       text.append(el('span', 'track-title', tr.title));
-      if (tr.duration_s) text.append(el('span', 'track-dur', fmtTime(tr.duration_s)));
-      main.append(num, text);
+      const sub = el('span', 'track-sub');
+      if (tr.duration_s) sub.append(el('span', null, fmtTime(tr.duration_s)));
+      const cc = room.comments.filter((c) => c.track_id === tr.id).length;
+      if (cc) {
+        const note = el('span', 'note');
+        note.append(icon('i-comment'), String(cc));
+        note.setAttribute('aria-label', fill('listen.commentCount', { n: cc }));
+        sub.append(note);
+      }
+      text.append(sub);
+      main.append(idx, text);
       main.addEventListener('click', () => (i === current ? toggle() : play(i)));
 
       const actions = el('div', 'track-actions');
-
-      const save = el('button', 'icon-btn');
+      const save = el('button', 'icon-btn heart-btn');
       save.type = 'button';
-      save.setAttribute('aria-pressed', String(!!tr.saved));
-      save.setAttribute('aria-label', fill(tr.saved ? 'listen.unsave' : 'listen.save', { title: tr.title }));
-      save.append(svgUse('i-heart'));
-      save.addEventListener('click', () => toggleSave(tr));
+      save.append(icon('i-heart'));
+      save.addEventListener('click', () => toggleSave(tr, save));
+      paintHeart(save, tr);
 
       const talk = el('button', 'icon-btn');
       talk.type = 'button';
-      talk.classList.toggle('is-active', commentsFor === tr.id);
       talk.setAttribute('aria-label', fill('listen.commentsOn', { title: tr.title }));
-      talk.append(svgUse('i-comment'));
-      const cc = commentCount(tr.id);
-      if (cc) talk.append(el('span', null, String(cc)));
-      talk.addEventListener('click', () => {
-        commentsFor = tr.id;
-        renderTracks();
-        renderComments();
-        $('comments-title').scrollIntoView({ behavior: 'smooth', block: 'start' });
-        $('comment-input').focus({ preventScroll: true });
-      });
-
+      talk.append(icon('i-comment'));
+      talk.addEventListener('click', () => openComments(tr.id, false));
       actions.append(save, talk);
 
       if (room.project.downloads_enabled) {
         const dl = el('button', 'icon-btn');
         dl.type = 'button';
         dl.setAttribute('aria-label', fill('listen.download', { title: tr.title }));
-        dl.append(svgUse('i-download'));
+        dl.append(icon('i-download'));
         dl.addEventListener('click', () => download(tr, dl));
         actions.append(dl);
       }
 
       li.append(main, actions);
       list.append(li);
+      return li;
     });
+    paintTrackStates();
+  }
+
+  function paintHeart(btn, tr) {
+    btn.setAttribute('aria-pressed', String(!!tr.saved));
+    btn.setAttribute('aria-label', fill(tr.saved ? 'listen.unsave' : 'listen.save', { title: tr.title }));
+  }
+
+  // Cheap per-state update: no rebuild, focus stays where it is.
+  function paintTrackStates() {
+    rows.forEach((li, i) => {
+      const isCur = i === current;
+      li.classList.toggle('is-current', isCur);
+      li.classList.toggle('is-playing', isCur && playing());
+      const main = li.querySelector('.track-main');
+      if (isCur) main.setAttribute('aria-current', 'true'); else main.removeAttribute('aria-current');
+      if (!isCur) li.style.removeProperty('--p');
+    });
+  }
+
+  // ------------------------------------------------------------------------
+  // Ambient colour from the cover
+  // ------------------------------------------------------------------------
+  function setAmbient(url) {
+    const amb = $('ambient');
+    if (!url) { clearAmbient(); return; }
+    amb.style.backgroundImage = `url("${url}")`;
+    $('sheet-ambient').style.backgroundImage = `url("${url}")`;
+    amb.classList.add('is-on');
+
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      try {
+        const c = document.createElement('canvas');
+        c.width = c.height = 24;
+        const ctx = c.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(img, 0, 0, 24, 24);
+        const d = ctx.getImageData(0, 0, 24, 24).data;
+        let r = 0, g = 0, b = 0, w = 0;
+        for (let i = 0; i < d.length; i += 4) {
+          const mx = Math.max(d[i], d[i + 1], d[i + 2]), mn = Math.min(d[i], d[i + 1], d[i + 2]);
+          const weight = 1 + (mx - mn) / 32;           // favour coloured pixels over grey
+          r += d[i] * weight; g += d[i + 1] * weight; b += d[i + 2] * weight; w += weight;
+        }
+        document.documentElement.style.setProperty('--accent-rgb', readable(r / w, g / w, b / w).join(' '));
+      } catch (e) { /* cross-origin image: keep steel */ }
+    };
+    img.src = url;
+  }
+
+  function clearAmbient() {
+    $('ambient').classList.remove('is-on');
+    document.documentElement.style.removeProperty('--accent-rgb');
+  }
+
+  // Keep the cover's hue, but light enough to read on the night ground.
+  function readable(r, g, b) {
+    r /= 255; g /= 255; b /= 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+    let h = 0, s = 0;
+    const l = (mx + mn) / 2;
+    if (mx !== mn) {
+      const dd = mx - mn;
+      s = l > 0.5 ? dd / (2 - mx - mn) : dd / (mx + mn);
+      h = mx === r ? (g - b) / dd + (g < b ? 6 : 0) : mx === g ? (b - r) / dd + 2 : (r - g) / dd + 4;
+      h /= 6;
+    }
+    s = Math.min(s, 0.6);
+    const L = Math.min(Math.max(l, 0.66), 0.76);
+    const q = L < 0.5 ? L * (1 + s) : L + s - L * s, pp = 2 * L - q;
+    const f = (tt) => {
+      if (tt < 0) tt += 1; if (tt > 1) tt -= 1;
+      if (tt < 1 / 6) return pp + (q - pp) * 6 * tt;
+      if (tt < 1 / 2) return q;
+      if (tt < 2 / 3) return pp + (q - pp) * (2 / 3 - tt) * 6;
+      return pp;
+    };
+    return [f(h + 1 / 3), f(h), f(h - 1 / 3)].map((v) => Math.round(v * 255));
   }
 
   // ------------------------------------------------------------------------
   // Comments
   // ------------------------------------------------------------------------
-  function renderComments() {
+  function openComments(trackId, pin) {
+    commentsFor = trackId;
+    renderComments();
+    $('pin-btn').setAttribute('aria-pressed', String(pin !== false));
+    updatePin();
+    $('comments').scrollIntoView({ behavior: reduced.matches ? 'auto' : 'smooth', block: 'start' });
+    $('comment-input').focus({ preventScroll: true });
+  }
+
+  function renderComments(newId) {
     const tr = room.tracks.find((x) => x.id === commentsFor);
-    const title = $('comments-title');
-    title.replaceChildren(el('span', null, t('listen.comments')));
-    if (tr) title.append(el('small', null, tr.title));
+    $('comments-track').textContent = tr ? tr.title : '';
     $('comment-form').hidden = !tr;
 
     const list = $('comment-list');
@@ -328,57 +484,81 @@
     $('comments-empty').hidden = !tr || items.length > 0;
 
     items.forEach((c) => {
-      const li = el('li', 'comment' + (c.is_admin ? ' is-owner' : ''));
-      const head = el('div', 'comment-head');
+      const li = el('li', 'comment' + (c.is_admin ? ' is-owner' : '') + (c.id === newId ? ' is-new' : ''));
       const who = c.is_admin ? t('listen.owner') : c.author_name;
+      const av = el('span', 'avatar', (who[0] || '?').toUpperCase());
+      av.setAttribute('aria-hidden', 'true');
+      av.style.setProperty('--h', hue(who));
+
+      const body = el('div');
+      const head = el('div', 'comment-head');
       head.append(el('span', 'comment-author', c.mine && !c.is_admin ? `${who} (${t('listen.you')})` : who));
       if (c.at_seconds != null) {
-        const jump = el('button', 'badge', fmtTime(c.at_seconds));
+        const jump = el('button', 'stamp');
         jump.type = 'button';
+        jump.append(icon('i-play', 'icon'), fmtTime(c.at_seconds));
+        jump.querySelector('.icon').style.cssText = 'width:12px;height:12px';
         jump.setAttribute('aria-label', fill('listen.comment.jump', { t: fmtTime(c.at_seconds) }));
-        jump.addEventListener('click', () => {
-          const idx = room.tracks.findIndex((x) => x.id === c.track_id);
-          play(idx, c.at_seconds);
-        });
+        jump.addEventListener('click', () => play(room.tracks.findIndex((x) => x.id === c.track_id), c.at_seconds));
         head.append(jump);
       }
       head.append(el('span', 'comment-when', fmtAgo(c.created_at)));
-      li.append(head, el('p', 'comment-body', c.body));
+      body.append(head, el('p', 'comment-body', c.body));
+      li.append(av, body);
       list.append(li);
     });
     updatePin();
+    paintMarks();
   }
 
+  let pinShown = '';
   function updatePin() {
     const tr = room && room.tracks[current];
     const can = !!tr && tr.id === commentsFor && audio.currentTime > 0;
-    $('pin-wrap').hidden = !can;
-    if (can) $('pin-label').textContent = fill('listen.comment.pin', { t: fmtTime(audio.currentTime) });
+    const btn = $('pin-btn');
+    btn.hidden = !can;
+    if (!can) return;
+    const label = fill('listen.comment.pin', { t: fmtTime(audio.currentTime) });
+    if (label !== pinShown) { $('pin-label').textContent = label; pinShown = label; }
   }
+
+  $('pin-btn').addEventListener('click', () => {
+    const b = $('pin-btn');
+    b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true'));
+  });
+
+  const composer = $('comment-input');
+  const autosize = () => {
+    composer.style.height = 'auto';
+    composer.style.height = Math.min(composer.scrollHeight, 180) + 'px';
+    $('send-btn').disabled = !composer.value.trim();
+  };
+  composer.addEventListener('input', autosize);
+  composer.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) $('comment-form').requestSubmit();
+  });
 
   $('comment-form').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const body = $('comment-input').value.trim();
-    if (!body || !commentsFor) { $('comment-input').focus(); return; }
-    const pinned = !$('pin-wrap').hidden && $('pin-input').checked;
-    const btn = e.submitter || $('comment-form').querySelector('[type=submit]');
+    const body = composer.value.trim();
+    if (!body || !commentsFor) { composer.focus(); return; }
+    const pinned = !$('pin-btn').hidden && $('pin-btn').getAttribute('aria-pressed') === 'true';
+    const btn = $('send-btn');
     btn.disabled = true;
     $('comment-msg').textContent = '';
     try {
       const { comment } = await api('comment', {
-        token,
-        track_id: commentsFor,
-        body,
-        at_seconds: pinned ? audio.currentTime : undefined,
+        token, track_id: commentsFor, body, at_seconds: pinned ? audio.currentTime : undefined,
       });
       room.comments.push(comment);
-      $('comment-input').value = '';
-      renderComments();
+      composer.value = '';
+      autosize();
+      renderComments(comment.id);
       renderTracks();
+      toast(t('listen.toast.sent'));
     } catch (err) {
       if (err.status === 401) return sessionLost();
       $('comment-msg').textContent = t(err.status === 429 ? 'listen.comment.tooMany' : 'listen.gate.error');
-    } finally {
       btn.disabled = false;
     }
   });
@@ -405,17 +585,38 @@
   // ------------------------------------------------------------------------
   // Save / download
   // ------------------------------------------------------------------------
-  async function toggleSave(tr) {
+  function pop(btn) {
+    if (!btn) return;
+    btn.classList.remove('is-pop');
+    void btn.offsetWidth;
+    btn.classList.add('is-pop');
+    setTimeout(() => btn.classList.remove('is-pop'), 600);
+  }
+
+  async function toggleSave(tr, btn) {
     tr.saved = !tr.saved;
-    renderTracks();
+    syncHearts(tr);
+    if (tr.saved) { pop(btn); toast(t('listen.toast.saved')); }
     try {
       await api('event', { token, type: tr.saved ? 'save' : 'unsave', track_id: tr.id });
     } catch (err) {
       tr.saved = !tr.saved;
-      renderTracks();
+      syncHearts(tr);
       if (err.status === 401) sessionLost();
     }
   }
+
+  function syncHearts(tr) {
+    const i = room.tracks.indexOf(tr);
+    const rowBtn = rows[i] && rows[i].querySelector('.heart-btn');
+    if (rowBtn) paintHeart(rowBtn, tr);
+    if (i === current) paintHeart($('sheet-save'), tr);
+  }
+
+  $('sheet-save').addEventListener('click', () => {
+    const tr = room && room.tracks[current];
+    if (tr) toggleSave(tr, $('sheet-save'));
+  });
 
   async function download(tr, btn) {
     btn.disabled = true;
@@ -460,8 +661,7 @@
       if (audio.readyState >= 1) seekTo();
       else audio.addEventListener('loadedmetadata', seekTo, { once: true });
     }
-    audio.play().catch(() => { /* blocked until a tap; the play button is there */ });
-    renderTracks();
+    audio.play().catch(() => { /* blocked until a tap; the play buttons are there */ });
     renderPlayer();
     setMediaSession(tr);
   }
@@ -478,6 +678,8 @@
     if (next >= 0 && next < room.tracks.length) play(next);
   };
 
+  $('play-all').addEventListener('click', toggle);
+  $('dock-play').addEventListener('click', toggle);
   $('play-btn').addEventListener('click', toggle);
   $('prev-btn').addEventListener('click', () => step(-1));
   $('next-btn').addEventListener('click', () => step(1));
@@ -488,30 +690,103 @@
       audio.currentTime = (seek.value / 1000) * audio.duration;
       lastTime = audio.currentTime;
     }
-    paintSeek();
+    paintProgress();
   });
 
-  function paintSeek() {
-    const d = audio.duration;
-    const p = isFinite(d) && d > 0 ? audio.currentTime / d : 0;
-    if (document.activeElement !== seek) seek.value = String(Math.round(p * 1000));
-    seek.style.setProperty('--p', (p * 100).toFixed(2) + '%');
-    seek.setAttribute('aria-valuetext', fmtTime(audio.currentTime) + ' / ' + fmtTime(d));
-    $('time-cur').textContent = fmtTime(audio.currentTime);
-    $('time-dur').textContent = fmtTime(isFinite(d) ? d : (room && room.tracks[current] && room.tracks[current].duration_s) || 0);
+  function setPlayState(node, on, labelPlay = 'listen.play') {
+    node.dataset.state = on ? 'playing' : 'paused';
+    if (node.tagName === 'BUTTON') {
+      const key = on ? 'listen.pause' : labelPlay;
+      node.dataset.i18nAttr = 'aria-label:' + key;
+      node.setAttribute('aria-label', t(key));
+    }
   }
 
   function renderPlayer() {
     const tr = room && room.tracks[current];
-    $('player-title').textContent = tr ? tr.title : t('listen.pickTrack');
-    const playing = !audio.paused && !!tr;
-    const btn = $('play-btn');
-    btn.dataset.i18nAttr = 'aria-label:' + (playing ? 'listen.pause' : 'listen.play');
-    btn.setAttribute('aria-label', t(playing ? 'listen.pause' : 'listen.play'));
-    btn.querySelector('use').setAttribute('href', playing ? '#i-pause' : '#i-play');
+    const on = playing();
+
+    // Hero button
+    const pa = $('play-all');
+    pa.dataset.state = on ? 'playing' : 'paused';
+    $('play-all-label').textContent = t(on ? 'listen.pause' : current >= 0 ? 'listen.resume' : 'listen.playAll');
+    $('room').dataset.state = on ? 'playing' : 'paused';
+    $('room-record').classList.toggle('is-spinning', on);
+
+    // Dock
+    const dock = $('dock');
+    if (tr && dock.hidden) {
+      dock.hidden = false;
+      void dock.offsetWidth;             // commit the start state, then slide in
+      dock.classList.add('is-in');
+    }
+    if (tr) {
+      $('dock-title').textContent = tr.title;
+      $('dock-sub').textContent = [room.project.artist, room.project.title].filter(Boolean).join(' · ');
+      const art = $('dock-art');
+      if (room.project.cover_url && !art.firstChild) art.append(coverImg(room.project.cover_url));
+    }
+    setPlayState($('dock-play'), on);
+
+    // Sheet
+    const sheet = $('sheet');
+    sheet.dataset.state = on ? 'playing' : 'paused';
+    setPlayState($('play-btn'), on);
+    if (tr) {
+      $('sheet-title').textContent = tr.title;
+      $('sheet-artist').textContent = room.project.artist || 'Ocompos';
+      $('sheet-context').textContent = fill('listen.nowPlaying', { project: room.project.title });
+      const art = $('sheet-art');
+      if (room.project.cover_url && !art.firstChild) art.append(coverImg(room.project.cover_url));
+      paintHeart($('sheet-save'), tr);
+    }
     $('prev-btn').disabled = !tr;
     $('next-btn').disabled = !room || current >= room.tracks.length - 1;
-    paintSeek();
+
+    paintTrackStates();
+    paintProgress();
+    paintMarks();
+    updateSheetComment();
+  }
+
+  function paintProgress() {
+    const d = audio.duration;
+    const p = isFinite(d) && d > 0 ? Math.min(audio.currentTime / d, 1) : 0;
+    if (document.activeElement !== seek) seek.value = String(Math.round(p * 1000));
+    seek.style.setProperty('--p', (p * 100).toFixed(2) + '%');
+    seek.setAttribute('aria-valuetext', fmtTime(audio.currentTime) + ' / ' + fmtTime(d));
+    $('time-cur').textContent = fmtTime(audio.currentTime);
+    const fallback = room && room.tracks[current] && room.tracks[current].duration_s;
+    $('time-dur').textContent = '-' + fmtTime((isFinite(d) ? d : fallback || 0) - audio.currentTime);
+    $('dock-bar').style.setProperty('--p', p.toFixed(4));
+    if (rows[current]) rows[current].style.setProperty('--p', p.toFixed(4));
+  }
+
+  // Comment markers on the scrubber of the "now playing" sheet.
+  function paintMarks() {
+    const box = $('scrub-marks');
+    box.replaceChildren();
+    const tr = room && room.tracks[current];
+    const d = isFinite(audio.duration) && audio.duration > 0 ? audio.duration : tr && tr.duration_s;
+    if (!tr || !d) return;
+    room.comments.filter((c) => c.track_id === tr.id && c.at_seconds != null && c.at_seconds <= d).forEach((c) => {
+      const m = el('i');
+      m.style.left = (c.at_seconds / d * 100).toFixed(2) + '%';
+      box.append(m);
+    });
+  }
+
+  let commentShown = '';
+  function updateSheetComment() {
+    const label = audio.currentTime > 0 ? fill('listen.commentHere', { t: fmtTime(audio.currentTime) }) : t('listen.commentTrack');
+    if (label !== commentShown) { $('sheet-comment-label').textContent = label; commentShown = label; }
+  }
+
+  // Smooth progress while playing; timeupdate alone only fires ~4×/s.
+  let raf = 0;
+  function loop() {
+    paintProgress();
+    raf = playing() ? requestAnimationFrame(loop) : 0;
   }
 
   audio.addEventListener('timeupdate', () => {
@@ -521,20 +796,20 @@
     // Only time that actually played: small forward steps, not seeks.
     if (delta > 0 && delta < 2 && !audio.seeking) heard += delta;
     const d = isFinite(audio.duration) ? audio.duration : 60;
-    const needed = Math.min(30, d * 0.5);
-    if (!counted && heard >= needed && room && room.tracks[current]) {
+    if (!counted && heard >= Math.min(30, d * 0.5) && room && room.tracks[current]) {
       counted = true;
       api('event', { token, type: 'play', track_id: room.tracks[current].id }).catch((err) => {
         if (err.status === 401) sessionLost();
       });
     }
-    paintSeek();
-    if (!$('pin-wrap').hidden || (room && room.tracks[current] && room.tracks[current].id === commentsFor)) updatePin();
+    if (!raf) paintProgress();
+    updatePin();
+    updateSheetComment();
   });
   audio.addEventListener('seeked', () => { lastTime = audio.currentTime; });
-  audio.addEventListener('loadedmetadata', paintSeek);
-  audio.addEventListener('play', () => { renderTracks(); renderPlayer(); });
-  audio.addEventListener('pause', () => { renderTracks(); renderPlayer(); });
+  audio.addEventListener('loadedmetadata', () => { paintProgress(); paintMarks(); });
+  audio.addEventListener('play', () => { renderPlayer(); if (!raf) raf = requestAnimationFrame(loop); });
+  audio.addEventListener('pause', renderPlayer);
   audio.addEventListener('ended', () => {
     resetCount();
     if (room && current < room.tracks.length - 1) play(current + 1);
@@ -542,7 +817,7 @@
   });
 
   // Signed URLs expire after a few hours: fetch fresh ones and carry on.
-  audio.addEventListener('error', async () => {
+  audio.addEventListener('error', () => {
     if (!room || !token || refreshing) return;
     const at = audio.currentTime;
     const id = room.tracks[current] && room.tracks[current].id;
@@ -550,10 +825,9 @@
       .then((data) => {
         room = data;
         const idx = room.tracks.findIndex((x) => x.id === id);
-        if (idx < 0) { current = -1; renderRoom(); return; }
         current = -1;
         renderRoom();
-        play(idx, at);
+        if (idx >= 0) play(idx, at);
       })
       .catch((err) => { if (err.status === 401) sessionLost(); })
       .finally(() => { setTimeout(() => { refreshing = null; }, 30000); });
@@ -561,34 +835,103 @@
 
   function setMediaSession(tr) {
     if (!('mediaSession' in navigator) || !tr) return;
-    const art = room.project.cover_url ? [{ src: room.project.cover_url, sizes: '512x512' }] : [];
+    const art = room.project.cover_url ? [{ src: room.project.cover_url, sizes: '1200x1200' }] : [];
     navigator.mediaSession.metadata = new MediaMetadata({
-      title: tr.title,
-      artist: room.project.artist || 'Ocompos',
-      album: room.project.title,
-      artwork: art,
+      title: tr.title, artist: room.project.artist || 'Ocompos', album: room.project.title, artwork: art,
     });
     const set = (a, fn) => { try { navigator.mediaSession.setActionHandler(a, fn); } catch (e) { /* unsupported */ } };
     set('play', () => toggle());
     set('pause', () => audio.pause());
     set('previoustrack', () => step(-1));
     set('nexttrack', () => step(1));
+    set('seekto', (e) => { if (isFinite(audio.duration)) { audio.currentTime = e.seekTime; lastTime = e.seekTime; } });
   }
 
-  // Space toggles play when focus isn't on a control or field.
+  // ------------------------------------------------------------------------
+  // Now playing sheet
+  // ------------------------------------------------------------------------
+  const sheet = $('sheet');
+  let sheetTimer;
+
+  // While the sheet is open, the page behind it is out of reach for Tab and screen readers.
+  function setBackgroundInert(on) {
+    [$('main'), $('dock'), document.querySelector('.topbar')].forEach((n) => { if (n) n.inert = on; });
+  }
+
+  function openSheet() {
+    if (current < 0) return;
+    clearTimeout(sheetTimer);
+    sheet.hidden = false;
+    document.body.classList.add('is-locked');
+    setBackgroundInert(true);
+    void sheet.offsetWidth;
+    sheet.classList.add('is-open');
+    renderPlayer();
+    setTimeout(() => $('sheet-close').focus({ preventScroll: true }), 80);
+  }
+
+  function closeSheet(instant) {
+    if (sheet.hidden) return;
+    sheet.classList.remove('is-open');
+    document.body.classList.remove('is-locked');
+    setBackgroundInert(false);
+    clearTimeout(sheetTimer);
+    sheetTimer = setTimeout(() => { sheet.hidden = true; }, instant || reduced.matches ? 0 : 560);
+  }
+
+  $('dock-open').addEventListener('click', openSheet);
+  $('sheet-close').addEventListener('click', () => { closeSheet(); $('dock-open').focus({ preventScroll: true }); });
+  $('sheet-comment').addEventListener('click', () => {
+    const tr = room && room.tracks[current];
+    if (!tr) return;
+    closeSheet();
+    setTimeout(() => openComments(tr.id, true), reduced.matches ? 0 : 300);
+  });
+
+  // Swipe down on the sheet's artwork / header to close it.
+  let touchY = null;
+  sheet.addEventListener('touchstart', (e) => {
+    if (e.target.closest('.seek')) return;
+    touchY = e.touches[0].clientY;
+  }, { passive: true });
+  sheet.addEventListener('touchend', (e) => {
+    if (touchY != null && e.changedTouches[0].clientY - touchY > 90) closeSheet();
+    touchY = null;
+  });
+
+  // Keep Tab inside the open sheet.
+  sheet.addEventListener('keydown', (e) => {
+    if (e.key !== 'Tab') return;
+    const f = [...sheet.querySelectorAll('button:not([disabled]), input')].filter((n) => n.offsetParent !== null);
+    if (!f.length) return;
+    const first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
+
+  // ------------------------------------------------------------------------
+  // Keyboard: space plays, arrows seek, Escape closes the sheet
+  // ------------------------------------------------------------------------
   document.addEventListener('keydown', (e) => {
-    if (e.code !== 'Space' || !room) return;
+    if (!room) return;
+    if (e.key === 'Escape' && !sheet.hidden) { closeSheet(); $('dock-open').focus({ preventScroll: true }); return; }
     const tag = (e.target && e.target.tagName) || '';
     if (/^(INPUT|TEXTAREA|BUTTON|SELECT|A)$/.test(tag)) return;
-    e.preventDefault();
-    toggle();
+    if (e.code === 'Space') { e.preventDefault(); toggle(); }
+    else if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && current >= 0 && isFinite(audio.duration)) {
+      audio.currentTime = Math.max(0, Math.min(audio.duration, audio.currentTime + (e.key === 'ArrowRight' ? 5 : -5)));
+      lastTime = audio.currentTime;
+    }
   });
 
   function sessionLost() {
     audio.pause();
+    closeSheet(true);
     store.del(TOKEN_KEY);
     room = null;
     token = null;
+    current = -1;
+    clearAmbient();
     showGate('listen.gate.expired');
   }
 
@@ -596,6 +939,8 @@
     if (room) renderRoom();
     const m = $('pass-msg');
     if (m.dataset.key) m.textContent = t(m.dataset.key);
+    commentShown = '';
+    pinShown = '';
   });
 
   // ------------------------------------------------------------------------
@@ -608,7 +953,8 @@
     if (typeof saved === 'string' && saved) {
       show('loading');
       try {
-        openRoom(await api('resume', { slug, token: saved, owner_jwt: ownerJwt() }));
+        const data = await api('resume', { slug, token: saved, owner_jwt: ownerJwt() });
+        transition(() => openRoom(data, true));
         return;
       } catch (err) {
         if (err.status === 401) store.del(TOKEN_KEY);

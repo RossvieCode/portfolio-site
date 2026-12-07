@@ -143,7 +143,21 @@
       'listen.notYou': 'Not {name}?',
       'listen.ownerPreview': 'Owner preview: your plays aren’t counted.',
       'listen.footer': 'Shared privately by Ocompos. Please don’t pass on the link or the code.',
-      'listen.pickTrack': 'Pick a track'
+      'listen.pickTrack': 'Pick a track',
+      'listen.checking': 'Checking…',
+      'listen.playAll': 'Play',
+      'listen.resume': 'Resume',
+      'listen.minutes': '{m} min',
+      'listen.nowPlaying': 'Now playing · {project}',
+      'listen.openPlayer': 'Open the player',
+      'listen.closePlayer': 'Minimise the player',
+      'listen.commentHere': 'Comment at {t}',
+      'listen.commentTrack': 'Comment on this track',
+      'listen.toast.saved': 'Saved',
+      'listen.toast.unsaved': 'Removed from saved',
+      'listen.toast.sent': 'Comment sent',
+      'listen.toast.welcome': 'Welcome, {name}',
+      'listen.commentCount': '{n} comments'
     },
 
     fr: {
@@ -278,7 +292,21 @@
       'listen.notYou': 'Tu n’es pas {name} ?',
       'listen.ownerPreview': 'Aperçu propriétaire : tes écoutes ne sont pas comptées.',
       'listen.footer': 'Partagé en privé par Ocompos. Merci de ne pas faire tourner le lien ni le code.',
-      'listen.pickTrack': 'Choisis un titre'
+      'listen.pickTrack': 'Choisis un titre',
+      'listen.checking': 'Vérification…',
+      'listen.playAll': 'Écouter',
+      'listen.resume': 'Reprendre',
+      'listen.minutes': '{m} min',
+      'listen.nowPlaying': 'En écoute · {project}',
+      'listen.openPlayer': 'Ouvrir le lecteur',
+      'listen.closePlayer': 'Réduire le lecteur',
+      'listen.commentHere': 'Commenter à {t}',
+      'listen.commentTrack': 'Commenter ce titre',
+      'listen.toast.saved': 'Ajouté à tes favoris',
+      'listen.toast.unsaved': 'Retiré de tes favoris',
+      'listen.toast.sent': 'Commentaire envoyé',
+      'listen.toast.welcome': 'Bienvenue, {name}',
+      'listen.commentCount': '{n} commentaires'
     }
   };
 
@@ -294,6 +322,9 @@
     } catch (e) { /* old browser */ }
     const saved = read();
     if (saved && STRINGS[saved]) return saved;
+    // <html data-i18n-default="fr">: the page's own first language (listen.html).
+    const pageDefault = document.documentElement.dataset.i18nDefault;
+    if (pageDefault && STRINGS[pageDefault]) return pageDefault;
     const nav = (navigator.languages && navigator.languages[0]) || navigator.language || 'en';
     return nav.toLowerCase().startsWith('fr') ? 'fr' : 'en';
   };
