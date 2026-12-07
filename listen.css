@@ -776,8 +776,8 @@ button.stamp:hover { background: rgb(var(--accent-rgb) / 0.28); }
 .art-smoke {
   z-index: 2; top: -10%; left: -10%; right: -600px; bottom: -600px;
   background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006' numOctaves='4' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 .78 0 0 0 0 .8 0 0 0 0 .84 0 0 0 1.6 -.75'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 600px 600px;
-  mix-blend-mode: screen; opacity: 0.32;
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006' numOctaves='4' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .78 0 0 0 0 .8 0 0 0 0 .84 0 0 0 1.6 -.75'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 600px 600px;
+  mix-blend-mode: screen; opacity: 0.5;
   animation: art-smoke 48s linear infinite paused;
   will-change: transform;
 }
@@ -788,9 +788,58 @@ button.stamp:hover { background: rgb(var(--accent-rgb) / 0.28); }
   transform: translateX(-120%) skewX(-12deg);
   animation: art-shine 9s cubic-bezier(0.45, 0, 0.25, 1) 1.2s infinite paused;
 }
+/* A second, finer bank of smoke rolling sideways through the first */
+.art-smoke::after {
+  content: ''; position: absolute; top: 0; left: 0; right: -420px; bottom: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.011' numOctaves='3' seed='23' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .74 0 0 0 0 .77 0 0 0 0 .82 0 0 0 1.5 -.72'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 420px 420px;
+  opacity: 0.75;
+  animation: art-smoke-2 34s linear infinite paused;
+}
+
+/* Thunder: a far-off flash lights the smoke and the metal, and now and then a bolt
+   tears through the sky behind. Soft, short, never more than a couple of flickers. */
+.art-flash { z-index: 3; inset: 0; mix-blend-mode: screen; }
+.art-flash::before, .art-flash::after { content: ''; position: absolute; opacity: 0; }
+.art-flash::before {
+  inset: 0;
+  background:
+    radial-gradient(55% 40% at 80% 6%, rgba(205, 215, 255, 0.6), transparent 70%),
+    radial-gradient(100% 75% at 50% 25%, rgba(190, 200, 230, 0.2), transparent 70%);
+  animation: art-flash 13s linear 3.5s infinite paused;
+}
+.art-flash::after {
+  top: -3%; right: 7%; width: 24%; aspect-ratio: 1 / 2;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 200'%3E%3Cfilter id='g' x='-50%25' y='-10%25' width='200%25' height='120%25'%3E%3CfeGaussianBlur stdDeviation='3'/%3E%3C/filter%3E%3Cg fill='none' stroke-linejoin='bevel'%3E%3Cpath d='M64 0L55 40L67 46L48 94L59 99L41 152L51 156L37 200' stroke='%23aebfff' stroke-width='7' filter='url(%23g)'/%3E%3Cpath d='M64 0L55 40L67 46L48 94L59 99L41 152L51 156L37 200' stroke='%23fff' stroke-width='1.6'/%3E%3Cpath d='M55 40L41 62L45 66L31 88' stroke='%23fff' stroke-width='.9'/%3E%3Cpath d='M48 94L62 118L57 121L66 140' stroke='%23fff' stroke-width='.7'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
+  -webkit-mask-image: linear-gradient(#000 45%, transparent 95%);
+          mask-image: linear-gradient(#000 45%, transparent 95%);
+  animation: art-bolt 21s linear 8s infinite paused;
+}
+
 .sheet[data-state="playing"] .sheet-art img,
 .sheet[data-state="playing"] .art-smoke,
-.sheet[data-state="playing"] .art-shine { animation-play-state: running; }
+.sheet[data-state="playing"] .art-smoke::after,
+.sheet[data-state="playing"] .art-shine,
+.sheet[data-state="playing"] .art-flash::before,
+.sheet[data-state="playing"] .art-flash::after { animation-play-state: running; }
+
+@keyframes art-smoke-2 {
+  from { transform: translate3d(0, 0, 0); }
+  to   { transform: translate3d(-420px, 0, 0); }
+}
+@keyframes art-flash {
+  0%, 60%   { opacity: 0; }
+  60.6%     { opacity: 0.9; }
+  61.3%     { opacity: 0.12; }
+  62.2%     { opacity: 0.65; }
+  65%, 100% { opacity: 0; }
+}
+@keyframes art-bolt {
+  0%, 40%   { opacity: 0; }
+  40.3%     { opacity: 1; }
+  40.9%     { opacity: 0.15; }
+  41.5%     { opacity: 0.9; }
+  43.5%, 100% { opacity: 0; }
+}
 
 @keyframes art-camera {
   from { scale: 1; translate: 0 0; }
@@ -900,7 +949,8 @@ button.stamp:hover { background: rgb(var(--accent-rgb) / 0.28); }
   .masthead-title, .dock-art, .aurora i { animation: none !important; }
   .room.is-arriving .aurora, .room.is-arriving .head > * { animation: none; }
   .sheet-art img { transform: none; animation: none; }
-  .art-smoke, .art-shine { animation: none; }
+  .art-smoke, .art-smoke::after, .art-shine { animation: none; }
+  .art-flash { display: none; }
   .art-shine { display: none; }
   .room.is-arriving .track, .comment.is-new, .code-cell.is-filled { animation: none; }
   .code.is-shake { animation: none; }

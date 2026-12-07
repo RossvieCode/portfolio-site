@@ -85,7 +85,7 @@
       'newtab': '(opens in new tab)',
 
       'footer.copy': '© 2026 BYOCOMPOS. ALL RIGHTS RESERVED.',
-      'wa.msg': 'Hi Ocompos, I’d like to book a session.\n\nProject (recording / mix / master):\nArtist name:\nPreferred date:',
+      'wa.msg': 'Hi Ocompos 👋 I’d like to book a session.',
 
       'video.player': 'video player',
       'close': 'close',
@@ -259,7 +259,7 @@
       'newtab': '(nouvel onglet)',
 
       'footer.copy': '© 2026 BYOCOMPOS. TOUS DROITS RÉSERVÉS.',
-      'wa.msg': 'Salut Ocompos, je souhaite réserver une session.\n\nProjet (enregistrement / mix / master) :\nNom d’artiste :\nDate souhaitée :',
+      'wa.msg': 'Salut Ocompos 👋 je voudrais réserver une session.',
 
       'video.player': 'lecteur vidéo',
       'close': 'fermer',
