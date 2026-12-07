@@ -380,7 +380,7 @@ html[data-lang="en"] .lang-toggle::before { transform: translateX(100%); }
 .room-artist:empty { display: none; }
 .room-credit { margin: 8px 0 0; font-size: 0.86rem; font-weight: 600; color: var(--text-2); letter-spacing: 0.01em; }
 
-.head-actions { margin-top: 20px; display: flex; align-items: center; justify-content: center; gap: 18px; }
+.head-actions { margin-top: 22px; display: flex; align-items: center; justify-content: center; gap: 18px; }
 .btn--play { height: 54px; min-width: min(46vw, 190px); padding: 0 30px 0 24px; font-weight: 700; }
 .round-btn {
   display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%;
@@ -398,20 +398,6 @@ html[data-lang="en"] .lang-toggle::before { transform: translateX(100%); }
   font-size: 0.72rem; font-weight: 800; font-variant-numeric: tabular-nums;
 }
 
-.about { position: relative; width: 100%; max-width: 620px; margin-top: 22px; text-align: left; }
-.about-text {
-  margin: 0; color: var(--text-2); font-size: 1rem; line-height: 1.5; text-wrap: pretty;
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-}
-.about.is-open .about-text { display: block; -webkit-line-clamp: unset; }
-.about-more {
-  position: absolute; right: 0; bottom: 0; padding-left: 44px; min-height: 24px;
-  background: linear-gradient(90deg, rgba(5, 5, 6, 0), var(--ground) 40%);
-  font-size: 0.82rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text);
-}
-.about.is-open .about-more { position: static; padding: 6px 0 0; background: none; }
-.about-more:hover { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
-
 .owner-note {
   margin: 24px 0 0; padding: 10px 14px; border-radius: var(--r-md);
   background: rgba(255, 255, 255, 0.04); border: 1px dashed var(--line-strong);
@@ -426,7 +412,7 @@ html[data-lang="en"] .lang-toggle::before { transform: translateX(100%); }
 [data-state="playing"] .pp-pause { opacity: 1; transform: none; }
 
 /* --- Track list: artwork, title, artist, ••• --- */
-.tracklist { list-style: none; margin: 26px 0 0; padding: 0; border-top: 1px solid var(--line-strong); }
+.tracklist { list-style: none; margin: 30px 0 0; padding: 0; border-top: 1px solid var(--line-strong); }
 .track { position: relative; display: grid; grid-template-columns: 1fr auto; align-items: center; }
 .track::before, .track::after { /* hairline under the text; becomes the progress bar on the current track */
   content: ''; position: absolute; left: 68px; right: 0; bottom: 0; height: 1px; background: var(--line-strong);
@@ -608,7 +594,7 @@ button.stamp:hover { background: rgb(var(--accent-rgb) / 0.28); }
 /* --- Footer: the portfolio and a way to reach Ocompos --- */
 .room-foot { margin-top: 64px; }
 .studio {
-  position: relative; display: grid; justify-items: start; gap: 8px; padding: 28px 24px 26px;
+  position: relative; display: grid; justify-items: start; gap: 8px; padding: 26px 20px 22px;
   border-radius: var(--r-lg); overflow: hidden; isolation: isolate;
   background: linear-gradient(160deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.015) 60%);
   border: 1px solid var(--line-strong);
@@ -621,13 +607,12 @@ button.stamp:hover { background: rgb(var(--accent-rgb) / 0.28); }
 .studio-logo img { display: block; width: 156px; height: auto; filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.7)); transition: transform 0.4s var(--ease-out); }
 .studio-logo:hover img { transform: scale(1.04); }
 .studio-title { margin: 0; font-size: 1.1rem; font-weight: 650; }
-.studio-body { margin: 0; color: var(--text-2); font-size: 0.95rem; max-width: 52ch; text-wrap: pretty; }
-.studio-links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
-.btn--sm { height: 46px; padding: 0 18px; font-size: 0.95rem; gap: 8px; }
+.studio-links { display: flex; gap: 8px; margin-top: 10px; }
+.btn--sm { height: 46px; padding: 0 15px; font-size: 0.95rem; gap: 7px; white-space: nowrap; }
 .btn--sm .icon { width: 18px; height: 18px; }
 .btn--ghost { color: var(--text); background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line-strong); }
 .btn--ghost:hover { background: rgba(255, 255, 255, 0.1); }
-.btn--icon { width: 46px; padding: 0; }
+.btn--icon { width: 46px; padding: 0; flex-shrink: 0; }
 .foot-fine { display: grid; gap: 4px; margin-top: 22px; color: var(--text-3); font-size: 0.85rem; }
 .foot-fine p { margin: 0; max-width: 52ch; }
 .link-btn {

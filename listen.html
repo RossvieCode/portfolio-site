@@ -80,8 +80,7 @@
       </div>
 
       <form class="gate-form" id="pass-form" novalidate>
-        <h1 class="display" id="gate-title" data-i18n="listen.gate.title">Inédit. Juste pour tes oreilles.</h1>
-        <p class="lead" data-i18n="listen.gate.lead">Entre ton nom et le code à 4 chiffres qu’on t’a envoyé.</p>
+        <h1 class="display" id="gate-title" data-i18n="listen.gate.title">Écoute privée</h1>
 
         <label class="field">
           <span class="field-label" data-i18n="listen.name.label">Ton nom</span>
@@ -90,7 +89,7 @@
         </label>
 
         <div class="field">
-          <label class="field-label" for="pass-input" data-i18n="listen.gate.password">Code du projet</label>
+          <label class="field-label" for="pass-input" data-i18n="listen.gate.password">Code</label>
           <div class="code" id="code">
             <input class="code-input" id="pass-input" type="text" inputmode="numeric" pattern="[0-9]*"
               maxlength="4" autocomplete="one-time-code" spellcheck="false" enterkeyhint="go" required
@@ -105,12 +104,10 @@
         <p class="msg" id="pass-msg" role="alert" aria-live="assertive"></p>
 
         <button class="btn btn--primary" type="submit" id="enter-btn">
-          <span class="btn-label" data-i18n="listen.gate.enter">Lancer l’écoute</span>
+          <span class="btn-label" data-i18n="listen.gate.enter">Écouter</span>
           <svg class="icon btn-icon" aria-hidden="true"><use href="#i-arrow" /></svg>
           <span class="spinner" aria-hidden="true"></span>
         </button>
-
-        <p class="fine" data-i18n="listen.footer">Partagé en privé par Ocompos.</p>
       </form>
     </section>
 
@@ -126,7 +123,7 @@
       <div class="head">
         <h1 class="room-title" id="room-title"></h1>
         <p class="room-artist" id="room-artist"></p>
-        <p class="room-credit" data-i18n="listen.credit">Mix &amp; master · Ocompos</p>
+        <p class="room-credit" data-i18n="listen.credit">Mix &amp; master by Ocompos</p>
 
         <div class="head-actions">
           <button class="round-btn" type="button" id="shuffle-btn" aria-pressed="false" data-i18n-attr="aria-label:listen.shuffle">
@@ -143,11 +140,6 @@
             <svg class="icon" aria-hidden="true"><use href="#i-comment" /></svg>
             <span class="badge" id="comment-badge" hidden></span>
           </button>
-        </div>
-
-        <div class="about" id="about">
-          <p class="about-text" id="about-text"></p>
-          <button class="about-more" type="button" id="about-more" aria-expanded="false" hidden></button>
         </div>
       </div>
 
@@ -166,16 +158,14 @@
               <img src="resource/logo-ocompos.png" alt="" width="1100" height="378" decoding="async" />
             </picture>
           </a>
-          <p class="studio-title" data-i18n="listen.pf.title">Mixé et masterisé par Ocompos</p>
-          <p class="studio-body" data-i18n="listen.pf.body">Transformer l’émotion en son.</p>
+          <p class="studio-title" data-i18n="listen.pf.title">Mix &amp; master by Ocompos</p>
           <div class="studio-links">
             <a class="btn btn--primary btn--sm" href="./">
-              <span data-i18n="listen.pf.cta">Voir le portfolio</span>
-              <svg class="icon btn-icon" aria-hidden="true"><use href="#i-arrow" /></svg>
+              <span data-i18n="listen.pf.cta">Portfolio</span>
             </a>
             <a class="btn btn--ghost btn--sm" id="contact-wa" href="https://wa.me/250791207108" target="_blank" rel="noopener noreferrer">
               <svg class="icon" aria-hidden="true"><use href="#i-wa" /></svg>
-              <span data-i18n="listen.contact">Écrire à Ocompos</span>
+              <span data-i18n="listen.contact">Contacter</span>
             </a>
             <a class="btn btn--ghost btn--sm btn--icon" href="https://youtube.com/@byocompos" target="_blank" rel="noopener noreferrer" data-i18n-attr="aria-label:listen.youtube">
               <svg class="icon" aria-hidden="true"><use href="#i-yt" /></svg>
@@ -183,7 +173,7 @@
           </div>
         </div>
         <div class="foot-fine">
-          <p data-i18n="listen.footer">Partagé en privé par Ocompos.</p>
+          <p data-i18n="listen.footer">Lien privé, merci de ne pas le partager.</p>
           <button class="link-btn" type="button" id="not-you"></button>
         </div>
       </footer>
@@ -297,7 +287,7 @@
       </div>
       <div class="drawer-body" id="comments-body">
         <ul class="comment-list" id="comment-list"></ul>
-        <p class="comments-empty" id="comments-empty" data-i18n="listen.comments.empty" hidden>Pas encore de commentaire.</p>
+        <p class="comments-empty" id="comments-empty" data-i18n="listen.comments.empty" hidden>Aucun commentaire.</p>
       </div>
 
         <form class="composer" id="comment-form" novalidate>

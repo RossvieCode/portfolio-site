@@ -326,8 +326,6 @@
     $('room-artist').textContent = p.artist ? fill('listen.by', { artist: p.artist }) : '';
     [...document.querySelectorAll('.head > *')].forEach((n, i) => n.style.setProperty('--d', i));
 
-    $('about-text').textContent = fill('listen.about', { artist: p.artist || p.title });
-    measureAbout();
 
     const n = room.tracks.length;
     const tracks = fill(n === 1 ? 'listen.tracks.one' : 'listen.tracks.many', { n });
@@ -344,25 +342,6 @@
     renderComments();
     renderPlayer();
   }
-
-  // "Plus" only when the description is actually cut off.
-  function measureAbout() {
-    const box = $('about'), more = $('about-more');
-    const open = box.classList.contains('is-open');
-    more.textContent = t(open ? 'listen.less' : 'listen.more');
-    more.setAttribute('aria-expanded', String(open));
-    if (open) { more.hidden = false; return; }
-    requestAnimationFrame(() => {
-      const txt = $('about-text');
-      more.hidden = txt.scrollHeight <= txt.clientHeight + 2;
-    });
-  }
-  if ('ResizeObserver' in window) new ResizeObserver(() => { if (room) measureAbout(); }).observe($('about-text'));
-  if (document.fonts) document.fonts.ready.then(() => { if (room) measureAbout(); });
-  $('about-more').addEventListener('click', () => {
-    $('about').classList.toggle('is-open');
-    measureAbout();
-  });
 
   function renderTracks() {
     const list = $('tracklist');
