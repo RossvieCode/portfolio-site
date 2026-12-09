@@ -3697,3 +3697,88 @@ header::before, header.is-floating::before { display: none; }
 }
 .logo-pill:hover img { filter: brightness(1.15) drop-shadow(0 6px 14px rgba(0, 0, 0, 0.7)); }
 @media (max-width: 359px) { .logo-pill { padding: 4px 0; } .logo-pill img { width: 100px; height: auto; } }
+
+/* ==========================================================================
+   HERO RHYTHM — one scale for the first screen.
+   8px grid: bar 16/32 inset, logo → actions 40/48, actions gap 12,
+   controls 44, actions 48 (36px badge + 6px inset). One logo on screen at
+   a time: the bar's logo arrives when the hero's has gone (script.js).
+   Every hover/press uses the same 0.25s ease.
+   ========================================================================== */
+header { padding: 16px clamp(16px, 4vw, 32px); }
+header.is-floating { padding-block: 10px; }
+
+/* Away from the top: a soft fade behind the bar for legibility, no band */
+header::before, header.is-floating::before { display: block; }
+header::before {
+  inset: 0 0 -24px 0;
+  background: linear-gradient(to bottom, rgba(3, 3, 4, 0.78) 0%, rgba(3, 3, 4, 0.45) 60%, rgba(3, 3, 4, 0) 100%);
+}
+
+/* Logo handoff */
+.logo-pill { transition: opacity 0.4s var(--ease), translate 0.4s var(--ease); }
+html.logo-handoff:not(.logo-docked) header .logo-pill {
+  opacity: 0;
+  translate: 0 -6px;
+  pointer-events: none;
+}
+html.logo-handoff.mobile-open header .logo-pill,
+html.logo-handoff:has(.mobile-nav.open) header .logo-pill { opacity: 1; translate: none; pointer-events: auto; }
+.logo-pill img { width: 104px; }
+@media (min-width: 961px) { .logo-pill img { width: 112px; } }
+
+/* Hero: logo, then the two actions, on the grid */
+.hero-logo-wrap { margin-bottom: 40px; }
+.hero-logo { width: 560px; max-width: 80vw; }
+@media (min-width: 600px) { .hero-logo-wrap { margin-bottom: 48px; } }
+
+.hero-actions { width: min(100%, 288px); gap: 12px; }
+@media (min-width: 600px) { .hero-actions { width: min(100%, 488px); } }
+
+/* Signature buttons, right-sized */
+.btn:has(.btn-badge),
+.mobile-nav a.menu-book {
+  grid-template-columns: 36px 1fr 36px;
+  gap: 4px;
+  min-height: 48px;
+  padding: 5px;
+  font-size: 0.75rem;
+  letter-spacing: 0.14em;
+}
+.btn-badge, .btn-arrow, .btn-eq { width: 36px; height: 36px; }
+.btn .btn-badge svg, .menu-book .btn-badge svg { width: 16px; height: 16px; }
+.btn-outline .btn-badge svg { width: 13px; height: 13px; }
+.btn-arrow svg { width: 15px; height: 15px; }
+.btn-eq { gap: 2px; }
+.btn-eq i { width: 2px; height: 11px; }
+.btn-filled:has(.btn-badge), .menu-book {
+  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.08), 0 10px 26px -14px rgba(0, 0, 0, 0.9);
+}
+.btn-outline:has(.btn-badge) { box-shadow: var(--lit-top); }
+.btn:has(.btn-badge):hover, .btn:has(.btn-badge):focus-visible { transform: translateY(-1px); }
+.btn:has(.btn-badge):active { transform: scale(0.98); }
+.btn:has(.btn-badge), .menu-book {
+  transition: transform 0.25s var(--ease), background-color 0.25s var(--ease),
+              border-color 0.25s var(--ease), box-shadow 0.25s var(--ease), color 0.25s var(--ease);
+}
+.mobile-nav a.menu-book { width: min(100%, 288px); }
+.book-card .btn:has(.btn-badge) { max-width: 320px; }
+
+.scroll-cue { bottom: 24px; }
+
+/* Floating Book (phones): the same pearl button, compact — badge + label */
+@media (max-width: 768px) {
+  .wa-dock {
+    gap: 10px;
+    min-height: 48px;
+    padding: 5px 20px 5px 5px;
+    background: linear-gradient(180deg, #ffffff 0%, #e6e9f0 100%);
+    color: #0b0b0e;
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.08), 0 14px 30px -10px rgba(0, 0, 0, 0.9);
+    font-size: 0.75rem;
+    letter-spacing: 0.14em;
+  }
+  .wa-dock .btn-badge { width: 36px; height: 36px; background: #0b0b0e; color: #fff; }
+  .wa-dock .btn-badge svg { width: 16px; height: 16px; }
+}

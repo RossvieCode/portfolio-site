@@ -1747,3 +1747,24 @@ if ('IntersectionObserver' in window) {
   }, { threshold: [0, 0.25] });
   document.querySelectorAll('[data-player], [data-ab]').forEach((el) => stopWhenLeft.observe(el));
 }
+
+// ============================================
+// LOGO HANDOFF: one logo on screen at a time. The bar's logo appears only
+// once the big hero logo has left the view, and steps back when it returns.
+// ============================================
+{
+  const heroLogo = document.querySelector('.hero-logo-wrap');
+  const root = document.documentElement;
+  if (heroLogo) {
+    root.classList.add('logo-handoff');
+    let queued = false;
+    const update = () => {
+      queued = false;
+      root.classList.toggle('logo-docked', heroLogo.getBoundingClientRect().bottom < 72);
+    };
+    const queue = () => { if (!queued) { queued = true; requestAnimationFrame(update); } };
+    addEventListener('scroll', queue, { passive: true });
+    addEventListener('resize', queue);
+    update();
+  }
+}
