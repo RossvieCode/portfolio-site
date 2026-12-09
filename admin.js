@@ -170,6 +170,7 @@ async function route() {
     if (view === 'new') return newProjectView();
     if (view === 'edit' && id) return editView(id);
     if (view === 'insights' && id) return insightsView(id);
+    if (view === 'site') return siteView();
     return listView();
   } catch (e) { fail(e); }
 }
@@ -196,7 +197,9 @@ async function listView() {
   mount(
     h('div', { class: 'admin-bar' },
       h('h1', null, 'Projects'),
-      h('button', { class: 'btn', type: 'button', onclick: () => nav('new') }, 'New project')),
+      h('div', { class: 'row' },
+        h('button', { class: 'btn btn--ghost', type: 'button', onclick: () => nav('site') }, 'Site visitors'),
+        h('button', { class: 'btn', type: 'button', onclick: () => nav('new') }, 'New project'))),
     projects.length
       ? h('div', { class: 'project-grid' }, projects.map((p, i) =>
         h('button', { class: 'project-card', type: 'button', onclick: () => nav('insights=' + p.id) },
@@ -673,6 +676,148 @@ async function insightsView(id) {
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'events', filter: 'project_id=eq.' + id }, refresh)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'comments', filter: 'project_id=eq.' + id }, refresh)
     .subscribe();
+}
+
+// --------------------------------------------------------------------------
+// Site visitors: who came to the landing page, from where, what they did
+// --------------------------------------------------------------------------
+let siteTab = 'visitors';
+const FLAG = (cc) => (cc && /^[A-Z]{2}$/.test(cc) ? String.fromCodePoint(...[...cc].map((c) => 0x1f1a5 + c.charCodeAt(0))) : '');
+
+async function siteView() {
+  if (live) { sb.removeChannel(live); live = null; }
+  const since = new Date(Date.now() - 30 * 86400000).toISOString();
+  const [{ data: visitors, error }, { data: events }] = await Promise.all([
+    sb.from('site_visitors').select('*').order('last_seen', { ascending: false }).limit(500),
+    sb.from('site_events').select('id, visitor_id, type, label, source, country, city, created_at')
+      .gte('created_at', since).order('created_at', { ascending: false }).limit(5000),
+  ]);
+  if (error) return fail(error);
+  const ev = events || [];
+  const vById = new Map((visitors || []).map((v) => [v.id, v]));
+  const nameOf = (v) => (v && v.known_name) || 'Visitor' + (v && (v.city || v.country) ? ' from ' + (v.city || v.country) : '');
+  const placeOf = (v) => [v.city, v.country].filter(Boolean).join(', ');
+  const plural = (n, one) => n + ' ' + one + (n === 1 ? '' : 's');
+  const meter = (n, max) => h('span', { class: 'meter', 'aria-hidden': 'true' }, h('i', { style: 'width:' + (max ? Math.round((n / max) * 100) : 0) + '%' }));
+
+  const visits = ev.filter((e) => e.type === 'visit');
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const DAYS = 14;
+  const perDay = Array(DAYS).fill(0);
+  visits.forEach((e) => {
+    const d = new Date(e.created_at); d.setHours(0, 0, 0, 0);
+    const back = Math.round((today - d) / 86400000);
+    if (back >= 0 && back < DAYS) perDay[DAYS - 1 - back]++;
+  });
+  const dayMax = Math.max(1, ...perDay);
+  const weekAgo = Date.now() - 7 * 86400000;
+  const inWeek = (e) => new Date(e.created_at).getTime() >= weekAgo;
+  const week = (type) => ev.filter((e) => e.type === type && inWeek(e)).length;
+  const uniqueWeek = new Set(ev.filter(inWeek).map((e) => e.visitor_id)).size;
+
+  const stats = h('div', { class: 'stats' },
+    h('div', { class: 'stat stat--hero' },
+      h('span', null, 'Visits, 7 days'),
+      h('strong', null, week('visit')),
+      h('em', null, perDay[DAYS - 1] + ' today · bars show the last 14 days'),
+      h('div', { class: 'spark', role: 'img', 'aria-label': 'Visits per day, last 14 days: ' + perDay.join(', ') },
+        perDay.map((n) => h('i', { class: n ? 'on' : null, style: 'height:' + Math.max(8, Math.round((n / dayMax) * 100)) + '%' })))),
+    [['People, 7 days', uniqueWeek], ['Book taps, 7 days', week('book')], ['Plays, 7 days', week('play')], ['YouTube clicks, 7 days', week('youtube')]]
+      .map(([label, n]) => h('div', { class: 'stat' }, h('span', null, label), h('strong', null, n))));
+
+  const icon = { visit: 'open', play: 'play', book: 'book', youtube: 'yt' };
+  const line = (e) => ({
+    visit: 'arrived' + (e.source ? ' from ' + e.source : ''),
+    play: 'played ' + (e.label || 'a track'),
+    book: 'tapped Book on WhatsApp' + (e.label ? ' (' + e.label + ')' : ''),
+    youtube: 'opened YouTube',
+  }[e.type] || e.type);
+
+  const visitorsTab = () => {
+    const list = visitors || [];
+    if (!list.length) return h('p', { class: 'empty' }, 'No visitors yet. They appear here as soon as someone opens the site.');
+    return h('ul', { class: 'rows' }, list.slice(0, 200).map((v) => {
+      const mine = ev.filter((e) => e.visitor_id === v.id);
+      const booked = mine.some((e) => e.type === 'book');
+      return h('li', { class: 'row-item' },
+        h('span', { class: 'avatar' + (v.known_name ? '' : ' is-anon'), 'aria-hidden': 'true' }, v.known_name ? v.known_name[0].toUpperCase() : (FLAG(v.country) || '?')),
+        h('div', { style: 'min-width:0' },
+          h('div', { class: 'title' }, nameOf(v), booked ? h('span', { class: 'tag' }, 'Booked') : null),
+          h('div', { class: 'sub' },
+            h('span', { class: 'sub-strong' }, plural(v.visits, 'visit')),
+            placeOf(v) ? h('span', null, FLAG(v.country) + ' ' + placeOf(v)) : null,
+            h('span', null, [v.device, v.browser].filter(Boolean).join(' · ')),
+            v.first_source ? h('span', null, 'first from ' + v.first_source) : null)),
+        h('span', { class: 'right' }, fmtAgo(v.last_seen)),
+        mine.length ? h('details', null, h('summary', null, 'What they did'),
+          h('ul', null, mine.slice(0, 30).map((e) => h('li', null, line(e) + ' · ' + fmtAgo(e.created_at))))) : null);
+    }));
+  };
+
+  const activityTab = () => {
+    if (!ev.length) return h('p', { class: 'empty' }, 'No activity yet.');
+    return h('ul', { class: 'rows' }, ev.slice(0, 200).map((e) => {
+      const v = vById.get(e.visitor_id);
+      return h('li', { class: 'row-item' },
+        h('span', { class: 'activity-icon is-' + (icon[e.type] || 'open'), 'aria-hidden': 'true' }),
+        h('div', { style: 'min-width:0' },
+          h('div', { class: 'title' }, h('strong', null, nameOf(v)), ' ', line(e)),
+          v && placeOf(v) ? h('div', { class: 'sub' }, h('span', null, FLAG(v.country) + ' ' + placeOf(v)), v.device ? h('span', null, v.device) : null) : null),
+        h('span', { class: 'right' }, fmtAgo(e.created_at)));
+    }));
+  };
+
+  const tally = (list, key) => {
+    const m = new Map();
+    list.forEach((x) => { const k = key(x); if (k) m.set(k, (m.get(k) || 0) + 1); });
+    return [...m.entries()].sort((a, b) => b[1] - a[1]);
+  };
+  const sourcesTab = () => {
+    const blocks = [
+      ['Where visits come from', tally(visits, (e) => e.source || 'Direct')],
+      ['Where visitors are', tally(visitors || [], (v) => (v.country ? FLAG(v.country) + ' ' : '') + (placeOf(v) || 'Unknown'))],
+      ['Devices', tally(visitors || [], (v) => v.device || 'Unknown')],
+      ['Most played on the site', tally(ev.filter((e) => e.type === 'play'), (e) => e.label)],
+    ];
+    return h('div', { class: 'tallies' }, blocks.map(([title, rows]) => {
+      const max = rows.length ? rows[0][1] : 0;
+      return h('section', { class: 'tally' },
+        h('h3', null, title),
+        rows.length ? h('ul', { class: 'rows' }, rows.slice(0, 8).map(([k, n]) =>
+          h('li', { class: 'row-item row-item--tally' },
+            h('div', { style: 'min-width:0' }, h('div', { class: 'title' }, k), meter(n, max)),
+            h('span', { class: 'right sub-strong' }, n))))
+          : h('p', { class: 'empty' }, 'Nothing yet.'));
+    }));
+  };
+
+  const tabs = { visitors: ['Visitors', visitorsTab], activity: ['Activity', activityTab], sources: ['Sources', sourcesTab] };
+  const body = h('div', { role: 'tabpanel', id: 'site-panel' });
+  const tabBar = h('div', { class: 'tabs', role: 'tablist' });
+  const paint = () => {
+    tabBar.replaceChildren(...Object.entries(tabs).map(([key, [label]]) =>
+      h('button', {
+        type: 'button', role: 'tab', 'aria-controls': 'site-panel', 'aria-selected': String(siteTab === key),
+        onclick: () => { siteTab = key; paint(); },
+      }, label)));
+    body.replaceChildren(tabs[siteTab][1]());
+  };
+  paint();
+
+  mount(
+    h('div', { class: 'admin-bar' },
+      h('button', { class: 'btn btn--ghost btn--small', type: 'button', onclick: () => nav('') }, '← Projects')),
+    h('div', { class: 'insights-head insights-head--plain' },
+      h('div', { class: 'insights-title' },
+        h('p', { class: 'kicker' }, 'Landing page', h('span', { class: 'live-dot' }, 'Live')),
+        h('h2', null, 'Site visitors'),
+        h('p', null, 'Last 30 days. No IP addresses are kept; a name appears when that phone has used one of your listening rooms.'))),
+    stats, tabBar, body,
+  );
+
+  let pending;
+  const refresh = () => { clearTimeout(pending); pending = setTimeout(() => { if (location.hash === '#site') siteView(); }, 800); };
+  live = sb.channel('site').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'site_events' }, refresh).subscribe();
 }
 
 function device(ua) {
