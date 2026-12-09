@@ -1504,8 +1504,6 @@ section {
   will-change: transform;
 }
 
-.carousel-wrapper:hover .carousel-track { animation-play-state: paused; }
-
 @keyframes scrollInfinite {
   0%   { transform: translateX(0); }
   100% { transform: translateX(-50%); }
