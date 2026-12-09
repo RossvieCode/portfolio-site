@@ -924,29 +924,8 @@ body.is-login .wordmark { visibility: hidden; }
 .toast { background: var(--solid); box-shadow: 0 0 30px -8px rgba(190, 205, 255, 0.45), 0 10px 30px rgba(0, 0, 0, 0.5); }
 @media (max-width: 480px) { .tabs button { padding: 0 6px; font-size: 0.68rem; letter-spacing: 0.08em; } }
 
-/* --- Site visitors --- */
-.insights-head--plain { grid-template-columns: 1fr; }
-.insights-head--plain p { max-width: 60ch; }
-.avatar.is-anon { font-family: var(--font-body); font-size: 1.15rem; }
-.tag { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: var(--radius-full); vertical-align: 2px;
-  font-size: 0.66rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
-  color: #0a0a0c; background: var(--solid); }
-.activity-icon.is-book::after { width: 11px; height: 11px; border-radius: 50%; background: none; box-shadow: inset 0 0 0 2px #9fe3b4; }
-.activity-icon.is-yt::after { width: 12px; height: 9px; border-radius: 3px; background: #ff4e45; }
-.tallies { display: grid; gap: 1.5rem; }
-@media (min-width: 760px) { .tallies { grid-template-columns: 1fr 1fr; } }
-.tally h3 { margin: 0 0 0.6rem; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-muted); }
-.row-item--tally { grid-template-columns: 1fr auto; }
-
-/* --- Dashboard (Studio home) --- */
-.dash { margin-bottom: 2.5rem; }
-.stat--link { text-align: left; color: inherit; font: inherit; cursor: pointer; transition: border-color 0.2s ease, box-shadow 0.3s ease; }
-.stat--link:hover { border-color: var(--lit-rim-hi); box-shadow: var(--lit-top), var(--lit-glow); }
-.dash-feed { margin-top: 0.5rem; }
-.dash-feed-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: 0.75rem; }
-.section-h, .dash-feed h2 { margin: 0; font: 900 1.5rem/1 var(--font-display); text-transform: uppercase; letter-spacing: 0.01em; }
-.dash-feed .row-item { grid-template-columns: auto 1fr auto; }
-.admin-bar--sub { margin-bottom: 1rem; }
-.admin .section-h, .admin .dash-feed h2 { font: 900 1.5rem/1 var(--font-display); }
-.dash-feed .row-item .title { white-space: normal; overflow: visible; font-weight: 400; color: var(--text-secondary); line-height: 1.35; }
-.dash-feed .row-item .title strong { color: var(--text-primary); font-weight: 600; }
+/* Listener also opened the public site (Insights → Listeners) */
+.site-seen { margin-top: 0.4rem; font-size: 0.8125rem; color: #cfd6e6; display: flex; align-items: center; gap: 0.45rem; }
+.site-seen::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #9fb4ff; box-shadow: 0 0 8px rgba(159, 180, 255, 0.7); flex-shrink: 0; }
+.site-seen.is-no { color: rgba(236, 238, 242, 0.45); }
+.site-seen.is-no::before { background: rgba(236, 238, 242, 0.25); box-shadow: none; }

@@ -8,7 +8,7 @@
 //   event    { token, type: play|save|unsave|download, track_id } → { ok, url? }
 //   comments { token }                               → { comments }
 //   comment  { token, track_id, body, at_seconds? }  → { comment }
-//   site     { visitor_id, type: visit|play|book|youtube, … } → { ok }  (landing page)
+//   site     { room_device, type: visit|play|book, label? } → { ok }  (landing page, invited listeners only)
 //
 // Uses the service role, so every action checks the password or a session
 // token itself. Deploy with verify_jwt = false (see supabase/config.toml):
@@ -357,105 +357,65 @@ async function comment(body: Record<string, unknown>) {
 }
 
 // --------------------------------------------------------------------------
-// site: the public landing page reports a visit, a play, a Book tap or a
-// YouTube click. No session, no password: anyone can call it, so input is
-// trimmed hard, events are rate-limited per visitor, and nothing here can
-// read data back. The owner's own visits (logged into Studio) are skipped.
+// site: the public landing page reports a visit, a play or a Book tap, but
+// only for people you invited to a listening room (same browser). Strangers
+// are ignored and nothing about them is stored. The owner is skipped.
 // --------------------------------------------------------------------------
 const SITE_REVISIT_MIN = 30;             // a new "visit" after 30 min away
-const SITE_PLAY_NOTIFY_MIN = 30;         // one ping per visitor+track per 30 min
+const SITE_PLAY_NOTIFY_MIN = 30;         // one ping per listener+track per 30 min
 const SITE_MAX_EVENTS_HOUR = 60;
 
-const SOURCES: [RegExp, string][] = [
-  [/instagram/i, 'Instagram'], [/whatsapp|wa\.me/i, 'WhatsApp'], [/facebook|fb\.|messenger/i, 'Facebook'],
-  [/tiktok/i, 'TikTok'], [/snapchat/i, 'Snapchat'], [/youtube|youtu\.be/i, 'YouTube'],
-  [/t\.co$|twitter|x\.com/i, 'X'], [/google\./i, 'Google'], [/bing\.|duckduckgo|yahoo|ecosia/i, 'Search'],
-  [/telegram|t\.me/i, 'Telegram'], [/linkedin/i, 'LinkedIn'],
-];
-const sourceOf = (host: string, utm: string) => {
-  if (utm) return utm.slice(0, 40);
-  if (!host) return 'Direct';
-  for (const [re, name] of SOURCES) if (re.test(host)) return name;
-  return host;
-};
-
 async function site(body: Record<string, unknown>) {
-  const vid = str(body.visitor_id, 64);
-  if (!/^[A-Za-z0-9-]{8,64}$/.test(vid)) throw new HttpError(400, 'visitor');
+  // Only people you invited to a listening room are followed on the site:
+  // the browser's room device id must belong to a (non-owner) listener.
+  // Anyone else is ignored and nothing is stored.
   const type = str(body.type, 10);
-  if (!['visit', 'play', 'book', 'youtube'].includes(type)) throw new HttpError(400, 'type');
+  if (!['visit', 'play', 'book'].includes(type)) throw new HttpError(400, 'type');
+  const dev = str(body.room_device, 64);
+  if (!/^[A-Za-z0-9-]{8,64}$/.test(dev)) return { ok: true, skipped: 'stranger' };
   if (await isOwner(body.owner_jwt)) return { ok: true, skipped: 'owner' };
 
+  const { data: who } = await db.from('listeners').select('name, is_owner, project_id, projects(title)')
+    .eq('device_id', dev).order('last_seen', { ascending: false }).limit(1).maybeSingle();
+  if (!who) return { ok: true, skipped: 'stranger' };
+  if (who.is_owner) return { ok: true, skipped: 'owner' };
+
   const { count: recent } = await db.from('site_events').select('id', { count: 'exact', head: true })
-    .eq('visitor_id', vid).gte('created_at', ago(60));
+    .eq('visitor_id', dev).gte('created_at', ago(60));
   if ((recent ?? 0) >= SITE_MAX_EVENTS_HOUR) return { ok: true, skipped: 'rate' };
 
   const label = str(body.label, 120) || null;
-  const country = str(body.country, 2).toUpperCase() || null;
-  const city = str(body.city, 60) || null;
-  const host = str(body.referrer, 120).toLowerCase().replace(/^www\./, '');
-  const source = type === 'visit' ? sourceOf(host, str(body.utm, 40)) : null;
-
-  // A name, if this browser has entered a listening room
-  let knownName: string | null = null;
-  const roomDevice = str(body.room_device, 64);
-  if (/^[A-Za-z0-9-]{8,64}$/.test(roomDevice)) {
-    const { data } = await db.from('listeners').select('name, is_owner').eq('device_id', roomDevice)
-      .order('last_seen', { ascending: false }).limit(1).maybeSingle();
-    if (data?.is_owner) return { ok: true, skipped: 'owner' };
-    knownName = data?.name ?? null;
-  }
-
-  const { data: prev } = await db.from('site_visitors').select('*').eq('id', vid).maybeSingle();
-  const profile = {
-    country: country ?? prev?.country ?? null,
-    city: city ?? prev?.city ?? null,
-    device: str(body.device, 30) || prev?.device || null,
-    browser: str(body.browser, 30) || prev?.browser || null,
-    lang: str(body.lang, 5) || prev?.lang || null,
-    known_name: knownName ?? prev?.known_name ?? null,
-  };
+  const { data: prev } = await db.from('site_visitors').select('visits').eq('id', dev).maybeSingle();
 
   let isNewVisit = type === 'visit';
   if (type === 'visit' && prev) {
     const { count } = await db.from('site_events').select('id', { count: 'exact', head: true })
-      .eq('visitor_id', vid).eq('type', 'visit').gte('created_at', ago(SITE_REVISIT_MIN));
+      .eq('visitor_id', dev).eq('type', 'visit').gte('created_at', ago(SITE_REVISIT_MIN));
     isNewVisit = (count ?? 0) === 0;
   }
-  if (type === 'visit' && !isNewVisit) {
-    await db.from('site_visitors').update({ last_seen: new Date().toISOString(), ...profile }).eq('id', vid);
-    return { ok: true };
-  }
+  const visits = (prev?.visits ?? 0) + (isNewVisit ? 1 : 0);
+  const now = new Date().toISOString();
+  if (prev) await db.from('site_visitors').update({ last_seen: now, visits: Math.max(visits, 1), known_name: who.name }).eq('id', dev);
+  else await db.from('site_visitors').insert({ id: dev, visits: Math.max(visits, 1), known_name: who.name });
+  if (type === 'visit' && !isNewVisit) return { ok: true };
 
-  const visits = (prev?.visits ?? 0) + (type === 'visit' ? 1 : 0);
-  if (prev) {
-    await db.from('site_visitors').update({ last_seen: new Date().toISOString(), visits: Math.max(visits, 1), ...profile }).eq('id', vid);
-  } else {
-    await db.from('site_visitors').insert({ id: vid, visits: Math.max(visits, 1), first_source: source, ...profile });
-  }
-
-  // Notify before logging the play, so the dedupe below doesn't see this one
   let pingPlay = false;
   if (type === 'play' && label) {
     const { count } = await db.from('site_events').select('id', { count: 'exact', head: true })
-      .eq('visitor_id', vid).eq('type', 'play').eq('label', label).gte('created_at', ago(SITE_PLAY_NOTIFY_MIN));
+      .eq('visitor_id', dev).eq('type', 'play').eq('label', label).gte('created_at', ago(SITE_PLAY_NOTIFY_MIN));
     pingPlay = (count ?? 0) === 0;
   }
+  await db.from('site_events').insert({ visitor_id: dev, type, label });
 
-  await db.from('site_events').insert({ visitor_id: vid, type, label, source, referrer: host || null, country, city });
-
-  const who = profile.known_name ? `<b>${esc(profile.known_name)}</b>` : '<b>A visitor</b>';
-  const place = [profile.city, profile.country].filter(Boolean).join(', ');
-  const bits = [place && `📍 ${esc(place)}`, profile.device && esc(profile.device)].filter(Boolean).join(' · ');
-  const siteLink = Deno.env.get('ADMIN_URL') ? `\n<a href="${esc(Deno.env.get('ADMIN_URL')!)}#site">Open visitors</a>` : '';
-
+  // deno-lint-ignore no-explicit-any
+  const project = (who as any).projects?.title as string | undefined;
+  const name = `<b>${esc(who.name)}</b>${project ? ` (${esc(project)})` : ''}`;
   if (type === 'visit') {
-    const nth = visits <= 1 ? 'first visit' : `visit #${visits}`;
-    background(sendTelegram(`👀 ${who} is on the site (${nth})\n${bits}${source ? `\nfrom ${esc(source)}` : ''}${siteLink}`));
+    background(sendTelegram(`👀 ${name} checked your website${visits <= 1 ? ' for the first time' : ` (visit #${visits})`}`));
   } else if (type === 'book') {
-    background(sendTelegram(`📲 ${who} tapped <b>Book on WhatsApp</b>${label ? ` (${esc(label)})` : ''}\n${bits}${siteLink}`));
+    background(sendTelegram(`📲 ${name} tapped <b>Book on WhatsApp</b> on your website`));
   } else if (pingPlay) {
-    background(sendTelegram(`🎧 ${who} played <b>${esc(label!)}</b> on the site\n${bits}`));
+    background(sendTelegram(`🎧 ${name} played <b>${esc(label!)}</b> on your website`));
   }
   return { ok: true };
 }
