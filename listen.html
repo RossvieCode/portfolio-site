@@ -68,14 +68,19 @@
   <main id="main">
     <!-- Resuming a saved session -->
     <div class="loading" id="loading" role="status">
-      <div class="record record--sm is-spinning" aria-hidden="true"><span class="record-label"></span></div>
+      <img class="emblem emblem--sm" src="resource/emblem-chrome.webp" alt="" width="600" height="600" aria-hidden="true" />
       <p data-i18n="listen.loading">Ouverture…</p>
     </div>
 
     <!-- Entry: name + 4-digit code, one step -->
     <section class="gate" id="gate" hidden aria-labelledby="gate-title">
-      <div class="gate-record">
-        <div class="record is-spinning" id="gate-record" aria-hidden="true"><span class="record-label"></span></div>
+      <!-- The chrome emblem in a small storm: the first thing a listener sees -->
+      <div class="gate-emblem" aria-hidden="true">
+        <div class="ge-sky"><i class="ge-mist"></i><i class="ge-bolt"></i><i class="ge-flash"></i></div>
+        <div class="ge-mark">
+          <img class="emblem" src="resource/emblem-chrome.webp" alt="" width="600" height="600" fetchpriority="high" />
+          <i class="ge-shine"></i>
+        </div>
       </div>
 
       <form class="gate-form" id="pass-form" novalidate>

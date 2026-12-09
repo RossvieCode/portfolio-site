@@ -115,7 +115,7 @@
     img.src = url;
     return img;
   };
-  // Smooth swap between views where the browser can (the record carries over).
+  // Smooth swap between views where the browser can.
   const transition = (fn) => {
     if (document.startViewTransition && !reduced.matches) document.startViewTransition(fn);
     else fn();

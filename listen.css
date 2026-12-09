@@ -166,37 +166,89 @@ html[data-lang="en"] .lang-toggle::before { transform: translateX(100%); }
 .lang-toggle span.is-active { color: var(--ground); }
 
 /* ==========================================================================
-   THE RECORD
+   THE EMBLEM — the chrome mark that greets every listener, standing in a small
+   storm (mist, distant lightning, light running over the metal).
    ========================================================================== */
-.record {
-  position: relative; aspect-ratio: 1; border-radius: 50%;
-  background:
-    radial-gradient(circle, transparent 0 31%, rgba(0, 0, 0, 0.55) 31.5% 32.5%, transparent 33%),
-    repeating-radial-gradient(circle, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 4px),
-    conic-gradient(from 30deg, #0d0d10, #2c3038 10%, #0d0d10 22%, #6f7784 34%, #101013 48%,
-                   #2c3038 60%, #0d0d10 72%, #59616d 86%, #0d0d10);
-  box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.8), inset 0 0 0 1px rgba(255, 255, 255, 0.06);
-  animation: spin 7s linear infinite;
-  animation-play-state: paused;
-  view-transition-name: record;
+.emblem { display: block; width: 100%; height: auto; }
+.emblem--sm { width: 64px; animation: emblem-breathe 2.4s ease-in-out infinite; }
+@keyframes emblem-breathe { 50% { opacity: 0.55; scale: 0.94; } }
+
+.gate-emblem { position: relative; display: grid; place-items: center; }
+.ge-sky {
+  position: absolute; inset: -30% -40%; overflow: hidden; pointer-events: none;
+  -webkit-mask-image: radial-gradient(closest-side, #000 35%, transparent);
+          mask-image: radial-gradient(closest-side, #000 35%, transparent);
 }
-.record.is-spinning { animation-play-state: running; }
-.record-label { /* the Ocompos label, with the spindle hole over it */
-  position: absolute; inset: 30%; border-radius: 50%;
-  background:
-    radial-gradient(circle, var(--ground) 0 6%, #b8c0cc 6.5% 9%, transparent 9.5%),
-    url("resource/logo-ocompos.webp") center 34% / 80% auto no-repeat,
-    radial-gradient(circle at 35% 30%, #26282e, #0b0b0d 75%);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08), inset 0 0 18px rgba(0, 0, 0, 0.6);
+.ge-sky > i { position: absolute; }
+.ge-mist {
+  top: -10%; left: -10%; right: -600px; bottom: -600px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006' numOctaves='4' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .78 0 0 0 0 .8 0 0 0 0 .86 0 0 0 1.6 -.72'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 600px 600px;
+  opacity: 0.48;
+  animation: ge-drift 60s linear infinite;
+  will-change: transform;
 }
-.record--sm { width: 72px; }
-@keyframes spin { to { transform: rotate(360deg); } }
+.ge-flash {
+  inset: 0; opacity: 0;
+  background: radial-gradient(closest-side at 62% 35%, rgba(200, 212, 255, 0.5), transparent);
+  animation: ge-flash 6.5s linear 1.2s infinite;
+}
+.ge-bolt {
+  right: 22%; top: 4%; height: 62%; aspect-ratio: 1 / 2; opacity: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 200'%3E%3Cfilter id='g' x='-50%25' y='-10%25' width='200%25' height='120%25'%3E%3CfeGaussianBlur stdDeviation='3'/%3E%3C/filter%3E%3Cg fill='none' stroke-linejoin='bevel'%3E%3Cpath d='M64 0L55 40L67 46L48 94L59 99L41 152L51 156L37 200' stroke='%23aebfff' stroke-width='7' filter='url(%23g)'/%3E%3Cpath d='M64 0L55 40L67 46L48 94L59 99L41 152L51 156L37 200' stroke='%23fff' stroke-width='1.6'/%3E%3Cpath d='M55 40L41 62L45 66L31 88' stroke='%23fff' stroke-width='.9'/%3E%3Cpath d='M48 94L62 118L57 121L66 140' stroke='%23fff' stroke-width='.7'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat,
+    radial-gradient(closest-side at 50% 30%, rgba(190, 205, 255, 0.4), transparent);
+  -webkit-mask-image: linear-gradient(#000 45%, transparent 95%);
+          mask-image: linear-gradient(#000 45%, transparent 95%);
+  animation: ge-bolt 9s linear 2.6s infinite;
+}
+.ge-mark {
+  position: relative; width: clamp(170px, 52vw, 250px);
+  filter: drop-shadow(0 18px 30px rgba(0, 0, 0, 0.7));
+  animation: ge-float 7s ease-in-out infinite alternate;
+}
+.ge-mark .emblem { animation: ge-lit 6.5s linear 1.2s infinite; }
+/* Light running over the metal, cut to the emblem's own shape */
+.ge-shine {
+  position: absolute; inset: 0; pointer-events: none;
+  -webkit-mask: url("resource/emblem-chrome.webp") center / 100% 100% no-repeat;
+          mask: url("resource/emblem-chrome.webp") center / 100% 100% no-repeat;
+  background: linear-gradient(105deg, transparent 40%, rgba(225, 233, 255, 0.28) 46%, rgba(255, 255, 255, 0.75) 50%, rgba(225, 233, 255, 0.28) 54%, transparent 60%) 100% 0 / 300% 100% no-repeat;
+  mix-blend-mode: screen;
+  animation: ge-shine 6s cubic-bezier(0.45, 0, 0.25, 1) 0.8s infinite;
+}
+
+@keyframes ge-drift { to { transform: translate3d(-600px, -600px, 0); } }
+@keyframes ge-float { from { translate: 0 -4px; rotate: -1.5deg; } to { translate: 0 6px; rotate: 1.5deg; } }
+@keyframes ge-flash {
+  0%, 55%   { opacity: 0; }
+  55.6%     { opacity: 1; }
+  56.6%     { opacity: 0.15; }
+  57.8%     { opacity: 0.75; }
+  62%, 100% { opacity: 0; }
+}
+@keyframes ge-bolt {
+  0%, 60%   { opacity: 0; }
+  60.4%     { opacity: 1; }
+  61.1%     { opacity: 0.15; }
+  61.8%     { opacity: 0.9; }
+  64.5%, 100% { opacity: 0; }
+}
+/* The metal catches the flash */
+@keyframes ge-lit {
+  0%, 55%   { filter: brightness(1); }
+  55.6%     { filter: brightness(1.6); }
+  56.6%     { filter: brightness(1.05); }
+  57.8%     { filter: brightness(1.4); }
+  64%, 100% { filter: brightness(1); }
+}
+@keyframes ge-shine {
+  0%        { background-position: 100% 0; }
+  30%, 100% { background-position: 0% 0; }
+}
 
 .loading {
   display: grid; place-items: center; align-content: center; gap: 1rem;
   min-height: 70dvh; color: var(--text-3); font-size: 0.95rem;
 }
-.loading .record { animation-duration: 1.6s; }
 
 /* ==========================================================================
    GATE
@@ -206,8 +258,7 @@ html[data-lang="en"] .lang-toggle::before { transform: translateX(100%); }
   padding: calc(84px + env(safe-area-inset-top)) 20px calc(48px + var(--safe-b));
   display: grid; gap: 28px;
 }
-.gate-record { display: flex; }
-.gate-record .record { width: clamp(150px, 46vw, 220px); }
+.gate-emblem { justify-self: start; margin: 4px 0 6px 10px; }
 
 .gate-form { display: grid; gap: 18px; max-width: 440px; }
 
@@ -298,8 +349,8 @@ html[data-lang="en"] .lang-toggle::before { transform: translateX(100%); }
     align-items: center; gap: 72px;
     min-height: 100dvh; padding-top: 72px;
   }
-  .gate-record { justify-content: center; }
-  .gate-record .record { width: min(40vw, 460px); }
+  .gate-emblem { justify-self: center; margin: 0; }
+  .gate-emblem .ge-mark { width: min(34vw, 400px); }
 }
 
 /* ==========================================================================
@@ -966,17 +1017,16 @@ button.stamp:hover { background: rgb(var(--accent-rgb) / 0.28); }
 .toast.is-in { transform: translate(-50%, 0); }
 
 /* ==========================================================================
-   VIEW TRANSITION: the gate's record becomes the room's record
+   VIEW TRANSITION between gate and room
    ========================================================================== */
-::view-transition-group(record) { animation-duration: 0.75s; animation-timing-function: var(--ease-out); }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.45s; }
 
 /* ==========================================================================
    REDUCED MOTION: keep the state changes, drop the travel
    ========================================================================== */
 @media (prefers-reduced-motion: reduce) {
-  .record, .record.is-spinning { animation: none; }
-  .loading .record { animation: none; opacity: 0.7; }
+  .emblem--sm, .ge-mark, .ge-mark .emblem, .ge-mist { animation: none; }
+  .ge-bolt, .ge-flash, .ge-shine { display: none; }
   .sheet, .dock, .toast, .sheet-art, .lang-toggle::before, .menu, .drawer, .topbar, .topbar-title { transition-duration: 0.01s; }
   .masthead-title, .dock-art, .aurora i { animation: none !important; }
   .room.is-arriving .aurora, .room.is-arriving .head > * { animation: none; }
