@@ -668,29 +668,33 @@ button.stamp:hover { background: rgb(var(--accent-rgb) / 0.28); }
 /* --- Footer: the portfolio and a way to reach Ocompos --- */
 .room-foot { margin-top: 64px; }
 .studio {
-  position: relative; display: grid; justify-items: start; gap: 8px; padding: 26px 20px 22px;
+  position: relative; display: grid; justify-items: center; text-align: center; gap: 10px; padding: 34px 20px 24px;
   border-radius: var(--r-lg); overflow: hidden; isolation: isolate;
   background: linear-gradient(160deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.015) 60%);
   border: 1px solid var(--line-strong);
 }
 .studio::before { /* the same pooled light as behind the landing logo */
-  content: ''; position: absolute; z-index: -1; inset: -50% 20% 30% -30%; pointer-events: none;
+  content: ''; position: absolute; z-index: -1; inset: -40% 5% 35%; pointer-events: none;
   background: radial-gradient(closest-side, rgba(235, 240, 250, 0.1), transparent);
 }
 .studio-logo { display: block; margin-bottom: 6px; border-radius: 6px; }
-.studio-logo img { display: block; width: 156px; height: auto; filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.7)); transition: transform 0.4s var(--ease-out); }
+.studio-logo img { display: block; width: min(220px, 62vw); height: auto; filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.7)); transition: transform 0.4s var(--ease-out); }
 .studio-logo:hover img { transform: scale(1.04); }
-.studio-title { margin: 0; font-size: 1.1rem; font-weight: 650; }
-.studio-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.studio-title { margin: 0; font-size: 0.95rem; font-weight: 600; letter-spacing: 0.02em; color: var(--text-2); }
+.studio-links {
+  display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px;
+  width: min(100%, 380px); margin-top: 14px;
+}
+.studio-links .btn { justify-content: center; }
 .btn--sm { height: 46px; padding: 0 15px; font-size: 0.95rem; gap: 7px; white-space: nowrap; }
 .btn--sm .icon { width: 18px; height: 18px; }
 .btn--ghost { color: var(--text); background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line-strong); }
 .btn--ghost:hover { background: rgba(255, 255, 255, 0.1); }
 .btn--icon { width: 46px; padding: 0; flex-shrink: 0; }
-.foot-fine { display: grid; gap: 4px; margin-top: 22px; color: var(--text-3); font-size: 0.85rem; }
+.foot-fine { display: grid; justify-items: center; text-align: center; gap: 4px; margin-top: 22px; color: var(--text-3); font-size: 0.85rem; }
 .foot-fine p { margin: 0; max-width: 52ch; }
 .link-btn {
-  justify-self: start; min-height: 40px; color: var(--text-2);
+  justify-self: center; min-height: 40px; color: var(--text-2);
   text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line-strong);
 }
 .link-btn:hover { color: var(--text); }

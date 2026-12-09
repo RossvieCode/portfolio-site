@@ -3351,6 +3351,56 @@ html.hero-off .hero-logo-wrap::after { animation-play-state: paused; }
   .eq i, .track-cover::after { animation: none !important; }
 }
 
+
+/* --- Now playing, 2026: no box, no thumbnail (the cover is right above).
+   Title centred, a slim rail with the times under its ends, then the
+   transport. The cards themselves carry no button: tapping one plays it. --- */
+.track-play { display: none !important; }
+
+.player-bar {
+  grid-template-columns: 1fr;
+  grid-template-areas: "info" "seek" "controls";
+  justify-items: center;
+  gap: 0.9rem;
+  width: min(100%, 440px);
+  max-width: none;
+  margin: clamp(1.6rem, 4vw, 2.2rem) auto 0;
+  padding: 0;
+  background: none; border: 0; box-shadow: none; border-radius: 0;
+}
+.player-bar .now-cover { display: none; }
+.player-bar .player-info { width: 100%; text-align: center; }
+.now-title {
+  font: 800 clamp(1.55rem, 5.6vw, 1.95rem)/1.1 var(--font-display);
+  letter-spacing: 0.03em;
+}
+.now-meta { margin-top: 0.35rem; }
+
+.player-bar .seek-row {
+  display: grid; grid-template-columns: 1fr 1fr; row-gap: 0.15rem;
+  width: 100%; padding: 0;
+}
+.player-bar .seek { grid-row: 1; grid-column: 1 / -1; width: 100%; margin-bottom: -10px; }
+.player-bar .t-cur { grid-row: 2; grid-column: 1; justify-self: start; }
+.player-bar .t-dur { grid-row: 2; grid-column: 2; justify-self: end; }
+.player-bar .t-cur, .player-bar .t-dur {
+  font-size: 0.75rem; color: var(--text-muted); font-variant-numeric: tabular-nums; letter-spacing: 0.04em;
+}
+
+.player-bar .player-controls { justify-content: center; gap: clamp(2rem, 11vw, 3rem); }
+.player-bar .player-toggle { width: 68px; height: 68px; }
+.player-bar .player-toggle svg { width: 26px; height: 26px; }
+.player-skip { width: 52px; height: 52px; color: var(--text-secondary); }
+.player-skip:hover:not(:disabled) { color: var(--text-primary); }
+.player-skip svg { width: 26px; height: 26px; }
+
+.player-dots { margin-top: 1.4rem; }
+
+@media (max-width: 560px) {
+  .player-bar { grid-template-columns: 1fr; grid-template-areas: "info" "seek" "controls"; padding: 0; }
+  .player-controls { gap: clamp(2rem, 11vw, 3rem); }
+}
+
 /* ==========================================================================
    HERO FIT — logo and actions centred on every phone; buttons share one
    width so the pair reads as a set.
