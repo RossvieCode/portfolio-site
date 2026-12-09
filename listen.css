@@ -206,13 +206,20 @@ html[data-lang="en"] .lang-toggle::before { transform: translateX(100%); }
   animation: ge-float 7s ease-in-out infinite alternate;
 }
 .ge-mark .emblem { animation: ge-lit 9s linear 1.2s infinite; }
-/* Light running over the metal, cut to the emblem's own shape */
+/* Light running over the metal: a pre-lit copy of the emblem through a moving
+   gradient band (no image mask or blend mode, which iOS Safari drew as a box). */
 .ge-shine {
   position: absolute; inset: 0; pointer-events: none;
-  -webkit-mask: url("resource/emblem-chrome.webp") center / 100% 100% no-repeat;
-          mask: url("resource/emblem-chrome.webp") center / 100% 100% no-repeat;
-  background: linear-gradient(105deg, transparent 40%, rgba(225, 233, 255, 0.28) 46%, rgba(255, 255, 255, 0.75) 50%, rgba(225, 233, 255, 0.28) 54%, transparent 60%) 100% 0 / 300% 100% no-repeat;
-  mix-blend-mode: screen;
+  background: url("resource/emblem-chrome-lit.webp") center / 100% 100% no-repeat;
+  -webkit-mask-image: linear-gradient(105deg, transparent 40%, rgba(0, 0, 0, 0.35) 46%, #000 50%, rgba(0, 0, 0, 0.35) 54%, transparent 60%);
+          mask-image: linear-gradient(105deg, transparent 40%, rgba(0, 0, 0, 0.35) 46%, #000 50%, rgba(0, 0, 0, 0.35) 54%, transparent 60%);
+  -webkit-mask-size: 300% 100%;
+          mask-size: 300% 100%;
+  -webkit-mask-repeat: no-repeat;
+          mask-repeat: no-repeat;
+  -webkit-mask-position: 100% 0;
+          mask-position: 100% 0;
+  opacity: 0.8;
   animation: ge-shine 6s cubic-bezier(0.45, 0, 0.25, 1) 0.8s infinite;
 }
 
@@ -247,8 +254,8 @@ html[data-lang="en"] .lang-toggle::before { transform: translateX(100%); }
   60%, 100% { filter: brightness(1); }
 }
 @keyframes ge-shine {
-  0%        { background-position: 100% 0; }
-  30%, 100% { background-position: 0% 0; }
+  0%        { -webkit-mask-position: 100% 0; mask-position: 100% 0; }
+  30%, 100% { -webkit-mask-position: 0% 0; mask-position: 0% 0; }
 }
 
 .loading {
