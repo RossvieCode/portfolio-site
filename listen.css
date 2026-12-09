@@ -749,118 +749,150 @@ button.stamp:hover { background: rgb(var(--accent-rgb) / 0.28); }
 .sheet-grab:focus-visible { outline: none; }
 .sheet-grab:focus-visible span { width: 48px; background: #fff; box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.22); }
 
-/* Artwork runs edge to edge and melts into the black below it */
+/* Ocompos logo, top left of the player: a quiet reminder of who made the sound */
+.sheet-brand {
+  position: absolute; z-index: 3; left: 16px; top: max(6px, calc(env(safe-area-inset-top) - 2px));
+  height: 34px; padding: 0 12px;
+}
+.sheet-brand img { height: 16px; }
+
+/* Artwork: the emblem floats inside the storm. Its black ground is screened away,
+   so the sky shows through and there is no box or edge around it. */
 .sheet-art {
   position: relative; flex-shrink: 0;
   width: calc(100% + 52px); margin: 0 -26px;
   height: clamp(240px, 54vh, 540px);
   margin-top: calc(-1 * max(10px, env(safe-area-inset-top)));
-  background: #000; overflow: hidden;
-  -webkit-mask-image: linear-gradient(to bottom, #000 62%, transparent);
-          mask-image: linear-gradient(to bottom, #000 62%, transparent);
+  overflow: hidden;
 }
 .sheet-art img {
   width: 100%; height: 100%; object-fit: cover; display: block;
+  mix-blend-mode: screen;
   transform: scale(0.94); transition: transform 0.9s var(--ease-out);
-}
-.sheet[data-state="playing"] .sheet-art img { transform: none; }
-
-/* Living artwork: a slow camera move, smoke in the black, light across the chrome.
-   Everything runs only while the music plays and freezes in place on pause. */
-.sheet-art { isolation: isolate; }
-.sheet-art img {
   animation: art-camera 26s ease-in-out infinite alternate paused;
   will-change: scale, translate;
 }
-.art-smoke, .art-shine { position: absolute; pointer-events: none; }
-.art-smoke {
-  z-index: 2; top: -10%; left: -10%; right: -600px; bottom: -600px;
-  background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006' numOctaves='4' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .78 0 0 0 0 .8 0 0 0 0 .84 0 0 0 1.6 -.75'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 600px 600px;
-  mix-blend-mode: screen; opacity: 0.5;
-  animation: art-smoke 48s linear infinite paused;
-  will-change: transform;
-}
+.sheet[data-state="playing"] .sheet-art img { transform: none; }
 .art-shine {
-  z-index: 1; top: -20%; bottom: -20%; left: 0; width: 55%;
+  position: absolute; pointer-events: none; z-index: 1; top: -20%; bottom: -20%; left: 0; width: 55%;
   background: linear-gradient(100deg, transparent 22%, rgba(255, 255, 255, 0.45) 42%, rgba(255, 255, 255, 0.95) 50%, rgba(255, 255, 255, 0.45) 58%, transparent 78%);
-  mix-blend-mode: overlay;             /* lights the metal, leaves the black untouched */
+  mix-blend-mode: overlay;             /* lights the metal, leaves the dark untouched */
   transform: translateX(-120%) skewX(-12deg);
   animation: art-shine 9s cubic-bezier(0.45, 0, 0.25, 1) 1.2s infinite paused;
 }
-/* A second, finer bank of smoke rolling sideways through the first */
-.art-smoke::after {
-  content: ''; position: absolute; top: 0; left: 0; right: -420px; bottom: 0;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.011' numOctaves='3' seed='23' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .74 0 0 0 0 .77 0 0 0 0 .82 0 0 0 1.5 -.72'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 420px 420px;
-  opacity: 0.75;
-  animation: art-smoke-2 34s linear infinite paused;
+
+/* Storm sky: the whole player background.
+   Back to front: night gradient, lit mist, lightning, dark cloud banks, sheet flash, shade. */
+.sky {
+  position: absolute; inset: 0; overflow: hidden; pointer-events: none;
+  background: radial-gradient(120% 70% at 50% 0%, #11141b 0%, #08090c 55%, #040405 100%);
+}
+.sky > i { position: absolute; }
+.sky-mist {
+  top: -10%; left: -10%; right: -600px; bottom: -600px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006' numOctaves='4' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .78 0 0 0 0 .8 0 0 0 0 .86 0 0 0 1.6 -.72'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 600px 600px;
+  mix-blend-mode: screen; opacity: 0.42;
+  animation: sky-drift 60s linear infinite paused;
+  will-change: transform;
+}
+/* Dark cloud banks in front of the lightning: when it strikes, they turn to silhouettes */
+.sky-clouds {
+  top: 0; left: 0; right: -480px; bottom: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='480'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.008' numOctaves='5' seed='41' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .03 0 0 0 0 .035 0 0 0 0 .045 0 0 0 2.2 -.9'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 480px 480px;
+  -webkit-mask-image: linear-gradient(#000 0%, #000 55%, transparent 80%);
+          mask-image: linear-gradient(#000 0%, #000 55%, transparent 80%);
+  animation: sky-roll 40s linear infinite paused;
+  will-change: transform;
 }
 
-/* Thunder: a far-off flash lights the smoke and the metal, and now and then a bolt
-   tears through the sky behind. Soft, short, never more than a couple of flickers. */
-.art-flash { z-index: 3; inset: 0; mix-blend-mode: screen; }
-.art-flash::before, .art-flash::after { content: ''; position: absolute; opacity: 0; }
-.art-flash::before {
-  inset: 0;
-  background:
-    radial-gradient(55% 40% at 80% 6%, rgba(205, 215, 255, 0.6), transparent 70%),
-    radial-gradient(100% 75% at 50% 25%, rgba(190, 200, 230, 0.2), transparent 70%);
-  animation: art-flash 13s linear 3.5s infinite paused;
+/* Bolts: three strikes in different places, on cycles that never line up the same way twice */
+.sky-bolt {
+  top: -2%; width: 30%; max-width: 170px; aspect-ratio: 1 / 2; opacity: 0;
+  mix-blend-mode: screen;
+  background-position: center; background-size: contain, 100% 100%; background-repeat: no-repeat;
+  -webkit-mask-image: linear-gradient(#000 40%, transparent 92%);
+          mask-image: linear-gradient(#000 40%, transparent 92%);
 }
-.art-flash::after {
-  top: -3%; right: 7%; width: 24%; aspect-ratio: 1 / 2;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 200'%3E%3Cfilter id='g' x='-50%25' y='-10%25' width='200%25' height='120%25'%3E%3CfeGaussianBlur stdDeviation='3'/%3E%3C/filter%3E%3Cg fill='none' stroke-linejoin='bevel'%3E%3Cpath d='M64 0L55 40L67 46L48 94L59 99L41 152L51 156L37 200' stroke='%23aebfff' stroke-width='7' filter='url(%23g)'/%3E%3Cpath d='M64 0L55 40L67 46L48 94L59 99L41 152L51 156L37 200' stroke='%23fff' stroke-width='1.6'/%3E%3Cpath d='M55 40L41 62L45 66L31 88' stroke='%23fff' stroke-width='.9'/%3E%3Cpath d='M48 94L62 118L57 121L66 140' stroke='%23fff' stroke-width='.7'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
-  -webkit-mask-image: linear-gradient(#000 45%, transparent 95%);
-          mask-image: linear-gradient(#000 45%, transparent 95%);
-  animation: art-bolt 21s linear 8s infinite paused;
+.sky-bolt--a {
+  right: 6%;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 200'%3E%3Cfilter id='g' x='-50%25' y='-10%25' width='200%25' height='120%25'%3E%3CfeGaussianBlur stdDeviation='3'/%3E%3C/filter%3E%3Cg fill='none' stroke-linejoin='bevel'%3E%3Cpath d='M64 0L55 40L67 46L48 94L59 99L41 152L51 156L37 200' stroke='%23aebfff' stroke-width='7' filter='url(%23g)'/%3E%3Cpath d='M64 0L55 40L67 46L48 94L59 99L41 152L51 156L37 200' stroke='%23fff' stroke-width='1.6'/%3E%3Cpath d='M55 40L41 62L45 66L31 88' stroke='%23fff' stroke-width='.9'/%3E%3Cpath d='M48 94L62 118L57 121L66 140' stroke='%23fff' stroke-width='.7'/%3E%3C/g%3E%3C/svg%3E"),
+    radial-gradient(closest-side at 50% 32%, rgba(190, 205, 255, 0.42), rgba(150, 165, 220, 0.12) 60%, transparent);
+  animation: strike 7s linear 2.5s infinite paused;
+}
+.sky-bolt--b {
+  left: 4%; top: 4%; width: 24%;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 200'%3E%3Cfilter id='g' x='-50%25' y='-10%25' width='200%25' height='120%25'%3E%3CfeGaussianBlur stdDeviation='2.6'/%3E%3C/filter%3E%3Cg fill='none' stroke-linejoin='bevel'%3E%3Cpath d='M38 0L47 30L36 36L56 78L44 84L61 128L52 133L66 182' stroke='%23b4c2ff' stroke-width='6' filter='url(%23g)'/%3E%3Cpath d='M38 0L47 30L36 36L56 78L44 84L61 128L52 133L66 182' stroke='%23fff' stroke-width='1.4'/%3E%3Cpath d='M36 36L22 58L27 61L14 92L19 96L9 118' stroke='%23fff' stroke-width='.8'/%3E%3Cpath d='M56 78L74 96L70 100L83 121' stroke='%23fff' stroke-width='.6'/%3E%3C/g%3E%3C/svg%3E"),
+    radial-gradient(closest-side at 50% 32%, rgba(190, 205, 255, 0.42), rgba(150, 165, 220, 0.12) 60%, transparent);
+  animation: strike 9.5s linear 6s infinite paused;
+}
+.sky-bolt--c {
+  left: 38%; top: -6%; width: 20%; opacity: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 200'%3E%3Cfilter id='g' x='-50%25' y='-10%25' width='200%25' height='120%25'%3E%3CfeGaussianBlur stdDeviation='2.4'/%3E%3C/filter%3E%3Cg fill='none' stroke-linejoin='bevel'%3E%3Cpath d='M50 0L44 26L55 31L40 66L50 70L38 104' stroke='%23b4c2ff' stroke-width='5' filter='url(%23g)'/%3E%3Cpath d='M50 0L44 26L55 31L40 66L50 70L38 104' stroke='%23fff' stroke-width='1.2'/%3E%3Cpath d='M55 31L70 50L66 53L78 72' stroke='%23fff' stroke-width='.7'/%3E%3C/g%3E%3C/svg%3E"),
+    radial-gradient(closest-side at 50% 32%, rgba(190, 205, 255, 0.42), rgba(150, 165, 220, 0.12) 60%, transparent);
+  animation: strike-far 12.5s linear 9s infinite paused;
+}
+/* A wide sheet flash, the light from strikes you don't see */
+.sky-flash {
+  inset: 0; opacity: 0; mix-blend-mode: screen;
+  background:
+    radial-gradient(70% 45% at 70% 8%, rgba(200, 212, 255, 0.5), transparent 70%),
+    radial-gradient(110% 70% at 40% 20%, rgba(180, 192, 230, 0.18), transparent 70%);
+  animation: sheet-flash 5.5s linear 1s infinite paused;
+}
+/* Shade the bottom so the controls always read cleanly */
+.sky::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(to bottom, transparent 42%, rgba(5, 5, 6, 0.72) 68%, rgba(5, 5, 6, 0.94) 100%);
 }
 
 .sheet[data-state="playing"] .sheet-art img,
-.sheet[data-state="playing"] .art-smoke,
-.sheet[data-state="playing"] .art-smoke::after,
 .sheet[data-state="playing"] .art-shine,
-.sheet[data-state="playing"] .art-flash::before,
-.sheet[data-state="playing"] .art-flash::after { animation-play-state: running; }
-
-@keyframes art-smoke-2 {
-  from { transform: translate3d(0, 0, 0); }
-  to   { transform: translate3d(-420px, 0, 0); }
-}
-@keyframes art-flash {
-  0%, 60%   { opacity: 0; }
-  60.6%     { opacity: 0.9; }
-  61.3%     { opacity: 0.12; }
-  62.2%     { opacity: 0.65; }
-  65%, 100% { opacity: 0; }
-}
-@keyframes art-bolt {
-  0%, 40%   { opacity: 0; }
-  40.3%     { opacity: 1; }
-  40.9%     { opacity: 0.15; }
-  41.5%     { opacity: 0.9; }
-  43.5%, 100% { opacity: 0; }
-}
+.sheet[data-state="playing"] .sky > i { animation-play-state: running; }
 
 @keyframes art-camera {
   from { scale: 1; translate: 0 0; }
   50%  { scale: 1.1; translate: -1.5% 2%; }
   to   { scale: 1.16; translate: 1.5% -1%; }
 }
-@keyframes art-smoke {
-  from { transform: translate3d(0, 0, 0); }
-  to   { transform: translate3d(-600px, -600px, 0); }
-}
 @keyframes art-shine {
   0%       { transform: translateX(-120%) skewX(-12deg); }
   38%, 100% { transform: translateX(260%) skewX(-12deg); }
 }
+@keyframes sky-drift {
+  from { transform: translate3d(0, 0, 0); }
+  to   { transform: translate3d(-600px, -600px, 0); }
+}
+@keyframes sky-roll {
+  from { transform: translate3d(0, 0, 0); }
+  to   { transform: translate3d(-480px, 0, 0); }
+}
+@keyframes strike {
+  0%, 52%     { opacity: 0; }
+  52.5%       { opacity: 1; }
+  53.2%       { opacity: 0.12; }
+  54%         { opacity: 0.95; }
+  55%         { opacity: 0.4; }
+  58%, 100%   { opacity: 0; }
+}
+@keyframes strike-far {
+  0%, 70%   { opacity: 0; }
+  70.4%     { opacity: 0.7; }
+  71%       { opacity: 0.1; }
+  71.6%     { opacity: 0.6; }
+  74%, 100% { opacity: 0; }
+}
+@keyframes sheet-flash {
+  0%, 30%   { opacity: 0; }
+  30.6%     { opacity: 0.85; }
+  31.4%     { opacity: 0.1; }
+  32.4%     { opacity: 0.55; }
+  36%, 100% { opacity: 0; }
+}
 
-/* Wider screens: the art becomes a floating square again */
+/* Wider screens: the emblem keeps a sensible size, still floating in the storm */
 @media (min-width: 600px) {
   .sheet-art {
-    align-self: center; width: min(100%, 44vh); height: auto; aspect-ratio: 1; margin: clamp(48px, 7vh, 72px) 0 0;
-    border-radius: 12px; -webkit-mask-image: none; mask-image: none;
-    box-shadow: 0 30px 60px -18px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.06);
+    align-self: center; width: min(100%, 44vh); height: auto; aspect-ratio: 1; margin: clamp(56px, 8vh, 80px) 0 0;
   }
 }
 
@@ -949,8 +981,8 @@ button.stamp:hover { background: rgb(var(--accent-rgb) / 0.28); }
   .masthead-title, .dock-art, .aurora i { animation: none !important; }
   .room.is-arriving .aurora, .room.is-arriving .head > * { animation: none; }
   .sheet-art img { transform: none; animation: none; }
-  .art-smoke, .art-smoke::after, .art-shine { animation: none; }
-  .art-flash { display: none; }
+  .sky > i { animation: none; }
+  .sky-bolt, .sky-flash { display: none; }
   .art-shine { display: none; }
   .room.is-arriving .track, .comment.is-new, .code-cell.is-filled { animation: none; }
   .code.is-shake { animation: none; }

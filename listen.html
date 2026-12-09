@@ -204,10 +204,25 @@
   <!-- Now playing: full-screen sheet -->
   <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" hidden>
     <div class="sheet-ambient" id="sheet-ambient" aria-hidden="true"></div>
+    <!-- Storm sky behind the whole player: mist, lightning, dark clouds -->
+    <div class="sky" aria-hidden="true">
+      <i class="sky-mist"></i>
+      <i class="sky-bolt sky-bolt--a"></i>
+      <i class="sky-bolt sky-bolt--b"></i>
+      <i class="sky-bolt sky-bolt--c"></i>
+      <i class="sky-clouds"></i>
+      <i class="sky-flash"></i>
+    </div>
     <div class="sheet-inner">
       <button class="sheet-grab" type="button" id="sheet-close" data-i18n-attr="aria-label:listen.closePlayer"><span></span></button>
+      <a class="brand sheet-brand" href="./" target="_blank" rel="noopener" data-i18n-attr="aria-label:listen.home">
+        <picture>
+          <source srcset="resource/logo-ocompos.webp" type="image/webp" />
+          <img src="resource/logo-ocompos.png" alt="" width="1100" height="378" />
+        </picture>
+      </a>
 
-      <div class="sheet-art" id="sheet-art"><i class="art-smoke" aria-hidden="true"></i><i class="art-shine" aria-hidden="true"></i><i class="art-flash" aria-hidden="true"></i></div>
+      <div class="sheet-art" id="sheet-art"><i class="art-shine" aria-hidden="true"></i></div>
 
       <div class="sheet-meta">
         <div class="sheet-names">
