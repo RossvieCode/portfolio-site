@@ -1,7 +1,7 @@
 // Telegram notifications to the owner's phone.
 // Secrets (set with `supabase secrets set`): TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID.
 // TELEGRAM_CHAT_ID may hold several ids, comma-separated, to alert several people.
-// Optional: ADMIN_URL, e.g. https://rossviecode.github.io/portfolio-site/admin.html
+// Optional: ADMIN_URL, e.g. https://ocompos.vercel.app/admin
 // Missing secrets = notifications are skipped silently, everything else works.
 
 export const esc = (s: unknown): string =>
