@@ -3458,3 +3458,44 @@ header::before, header.is-floating::before { display: none; }
 .logo-pill:hover { border-color: var(--lit-rim-hi); box-shadow: var(--lit-glow); }
 .logo-pill img { display: block; height: 22px; width: auto; filter: brightness(1.7) contrast(1.1) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6)); }
 @media (max-width: 359px) { .logo-pill { padding: 0 12px; } .logo-pill img { height: 18px; } }
+
+/* ==========================================================================
+   PHONE HEADER — just the logo pill and the menu button, like the listening
+   room. The language switch lives at the foot of the menu; booking is the
+   hero's main button and the menu's last link.
+   ========================================================================== */
+@media (max-width: 960px) {
+  header .lang-toggle,
+  header .header-book { display: none; }
+  header .hamburger { margin-left: auto; }
+}
+
+.mobile-lang { display: none; }
+@media (max-width: 960px) {
+  .mobile-nav .mobile-lang {
+    display: inline-flex;
+    margin-top: 1rem;
+    opacity: 0;
+    transform: translateY(12px);
+    transition: opacity 0.3s var(--ease), transform 0.3s var(--ease);
+  }
+  .mobile-nav.open .mobile-lang {
+    opacity: 1;
+    transform: none;
+    transition-delay: calc(var(--i, 0) * 40ms);
+  }
+}
+@media (max-width: 960px) {
+  .mobile-nav .mobile-lang { margin: 0.75rem 0 0; }
+  /* The menu's last link is the main action: the same flat white pill as the hero. */
+  .mobile-nav a[data-wa] {
+    margin-top: 0.6rem;
+    padding: 0.7rem 1.8rem;
+    font-size: 1.35rem;
+    letter-spacing: 0.04em;
+    color: #0a0a0c;
+    background: var(--solid, #eceef2);
+    border-radius: var(--radius-full);
+  }
+  .mobile-nav a[data-wa]:hover { color: #0a0a0c; box-shadow: 0 0 28px -6px rgba(190,205,255,.5); }
+}
