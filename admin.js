@@ -180,7 +180,7 @@ sb.auth.onAuthStateChange((event) => { if (event === 'SIGNED_OUT') loginView(); 
 const nav = (hash) => { if (location.hash === '#' + hash) route(); else location.hash = hash; };
 
 // --------------------------------------------------------------------------
-// Projects list
+// Dashboard (home): site visitors at a glance, then the projects
 // --------------------------------------------------------------------------
 async function listView() {
   const { data: projects, error } = await sb.from('projects')
@@ -188,18 +188,83 @@ async function listView() {
     .order('created_at', { ascending: false });
   if (error) return fail(error);
 
-  const { data: plays } = await sb.from('events').select('project_id').eq('type', 'play');
+  const since14 = new Date(Date.now() - 14 * 86400000).toISOString();
+  const [{ data: plays }, { data: siteEv }, { data: siteVis }] = await Promise.all([
+    sb.from('events').select('project_id, listener_id, created_at, listeners(is_owner)').eq('type', 'play'),
+    sb.from('site_events').select('id, visitor_id, type, label, source, created_at').gte('created_at', since14)
+      .order('created_at', { ascending: false }).limit(3000),
+    sb.from('site_visitors').select('id, known_name, city, country, device').order('last_seen', { ascending: false }).limit(500),
+  ]);
   const playCount = {};
-  (plays || []).forEach((e) => { playCount[e.project_id] = (playCount[e.project_id] || 0) + 1; });
+  const roomPlays = (plays || []).filter((e) => !(e.listeners && e.listeners.is_owner));
+  roomPlays.forEach((e) => { playCount[e.project_id] = (playCount[e.project_id] || 0) + 1; });
 
   const covers = await Promise.all(projects.map((p) => signedUrl(p.cover_path)));
 
+  // --- Dashboard: the landing page and the rooms at a glance ---
+  const ev = siteEv || [];
+  const vById = new Map((siteVis || []).map((v) => [v.id, v]));
+  const weekAgo = Date.now() - 7 * 86400000;
+  const inWeek = (e) => new Date(e.created_at).getTime() >= weekAgo;
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const perDay = Array(14).fill(0);
+  ev.filter((e) => e.type === 'visit').forEach((e) => {
+    const d = new Date(e.created_at); d.setHours(0, 0, 0, 0);
+    const back = Math.round((today - d) / 86400000);
+    if (back >= 0 && back < 14) perDay[13 - back]++;
+  });
+  const dayMax = Math.max(1, ...perDay);
+  const n7 = (type) => ev.filter((e) => e.type === type && inWeek(e)).length;
+  const who = (id) => {
+    const v = vById.get(id);
+    return (v && v.known_name) || 'A visitor' + (v && (v.city || v.country) ? ' from ' + (v.city || v.country) : '');
+  };
+  const verb = (e) => ({
+    visit: e.source && e.source !== 'Direct' ? 'arrived from ' + e.source : 'came straight to the site',
+    play: 'played ' + (e.label || 'a track'),
+    book: 'tapped Book on WhatsApp',
+    youtube: 'opened YouTube',
+  }[e.type] || e.type);
+  const icon = { visit: 'open', play: 'play', book: 'book', youtube: 'yt' };
+  const feed = ev.slice(0, 8);
+
+  const dashboard = h('section', { class: 'dash' },
+    h('div', { class: 'stats' },
+      h('button', { class: 'stat stat--hero stat--link', type: 'button', onclick: () => nav('site') },
+        h('span', null, 'Site visits, 7 days'),
+        h('strong', null, n7('visit')),
+        h('em', null, perDay[13] + ' today · ' + new Set(ev.filter(inWeek).map((e) => e.visitor_id)).size + ' people this week'),
+        h('div', { class: 'spark', role: 'img', 'aria-label': 'Site visits per day, last 14 days: ' + perDay.join(', ') },
+          perDay.map((n) => h('i', { class: n ? 'on' : null, style: 'height:' + Math.max(8, Math.round((n / dayMax) * 100)) + '%' })))),
+      [['Book taps, 7 days', n7('book')], ['Plays on the site, 7 days', n7('play')],
+        ['Room plays, 7 days', roomPlays.filter(inWeek).length], ['Projects open', projects.filter((p) => p.is_active).length]]
+        .map(([label, n]) => h('div', { class: 'stat' }, h('span', null, label), h('strong', null, n)))),
+    h('div', { class: 'dash-feed' },
+      h('div', { class: 'dash-feed-head' },
+        h('h2', null, 'Right now on the site'),
+        h('button', { class: 'link-btn', type: 'button', onclick: () => nav('site') }, 'All visitors →')),
+      feed.length
+        ? h('ul', { class: 'rows' }, feed.map((e) => h('li', { class: 'row-item' },
+          h('span', { class: 'activity-icon is-' + (icon[e.type] || 'open'), 'aria-hidden': 'true' }),
+          h('div', { class: 'title', style: 'min-width:0' }, h('strong', null, who(e.visitor_id)), ' ', verb(e)),
+          h('span', { class: 'right' }, fmtAgo(e.created_at)))))
+        : h('p', { class: 'empty' }, 'No visits yet. They show up here, live, as soon as someone opens the site.')));
+
+  let pending;
+  if (live) { sb.removeChannel(live); live = null; }
+  live = sb.channel('dash').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'site_events' }, () => {
+    clearTimeout(pending);
+    pending = setTimeout(() => { if (!location.hash || location.hash === '#') listView(); }, 800);
+  }).subscribe();
+
   mount(
     h('div', { class: 'admin-bar' },
-      h('h1', null, 'Projects'),
-      h('div', { class: 'row' },
-        h('button', { class: 'btn btn--ghost', type: 'button', onclick: () => nav('site') }, 'Site visitors'),
-        h('button', { class: 'btn', type: 'button', onclick: () => nav('new') }, 'New project'))),
+      h('h1', null, 'Dashboard'),
+      h('button', { class: 'btn btn--ghost', type: 'button', onclick: () => nav('site') }, 'Site visitors')),
+    dashboard,
+    h('div', { class: 'admin-bar admin-bar--sub' },
+      h('h2', { class: 'section-h' }, 'Projects'),
+      h('button', { class: 'btn', type: 'button', onclick: () => nav('new') }, 'New project')),
     projects.length
       ? h('div', { class: 'project-grid' }, projects.map((p, i) =>
         h('button', { class: 'project-card', type: 'button', onclick: () => nav('insights=' + p.id) },
@@ -727,7 +792,7 @@ async function siteView() {
 
   const icon = { visit: 'open', play: 'play', book: 'book', youtube: 'yt' };
   const line = (e) => ({
-    visit: 'arrived' + (e.source ? ' from ' + e.source : ''),
+    visit: e.source && e.source !== 'Direct' ? 'arrived from ' + e.source : 'came straight to the site',
     play: 'played ' + (e.label || 'a track'),
     book: 'tapped Book on WhatsApp' + (e.label ? ' (' + e.label + ')' : ''),
     youtube: 'opened YouTube',
