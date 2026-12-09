@@ -1053,3 +1053,23 @@ button.stamp:hover { background: rgb(var(--accent-rgb) / 0.28); }
 /* Time stamps look small but tap like a full control */
 button.stamp { position: relative; }
 button.stamp::before { content: ''; position: absolute; inset: -10px -6px; }
+
+/* ==========================================================================
+   GATE FIT — phones: emblem, title and form centred as one block that fits
+   the visible screen (dvh), from a 320×568 phone up, safe areas respected.
+   ========================================================================== */
+@media (max-width: 879px) {
+  .gate {
+    min-height: 100dvh; align-content: center; justify-items: center;
+    padding: calc(64px + env(safe-area-inset-top)) 20px calc(20px + var(--safe-b));
+    gap: clamp(8px, 2.4dvh, 26px);
+  }
+  .gate-emblem { justify-self: center; margin: 0; }
+  .gate-emblem .ge-mark { width: clamp(104px, min(44vw, 21dvh), 230px); }
+  .gate-form { width: 100%; max-width: 400px; gap: clamp(10px, 1.9dvh, 18px); }
+  .gate .display { text-align: center; font-size: clamp(2.1rem, min(12vw, 6.6dvh), 4.2rem); margin-bottom: clamp(2px, 1.2dvh, 12px); }
+  .gate .input { height: clamp(46px, 6.4dvh, 56px); }
+  .gate .code-cell { height: clamp(50px, 7.2dvh, 64px); }
+  .gate .btn { height: clamp(48px, 6.6dvh, 56px); }
+  .gate .msg:empty { min-height: 0; margin: 0; }
+}

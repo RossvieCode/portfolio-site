@@ -14,6 +14,16 @@
     new IntersectionObserver(([en]) => root.classList.toggle('hero-off', !en.isIntersecting)).observe(hero);
   }
 
+  // Each section heading gets one distant flash the first time it arrives.
+  if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const strikes = new IntersectionObserver((entries) => entries.forEach((en) => {
+      if (!en.isIntersecting) return;
+      en.target.classList.add('is-struck');
+      strikes.unobserve(en.target);
+    }), { rootMargin: '0px 0px -30% 0px' });
+    document.querySelectorAll('.sec-head').forEach((el) => strikes.observe(el));
+  }
+
   if (!root.classList.contains('intro-on')) return;
 
   const intro = document.getElementById('intro');

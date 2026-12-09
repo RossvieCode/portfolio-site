@@ -165,10 +165,7 @@
       </div>
 
       <div class="ab" data-ab data-side="raw">
-        <!-- Soft light for the glass toolbar, caption and transport to blur. -->
-        <div class="ab-ambient" aria-hidden="true"></div>
-
-        <!-- Glass pill chips, one per comparison track (built by script.js). -->
+        <!-- Track chips (built by script.js; hidden while there is a single pair). -->
         <div class="ab-tabs" role="tablist" aria-label="comparison tracks" data-i18n-attr="aria-label:ab.tracks"></div>
 
         <div class="ab-pair" data-before="resource/audio/carty-bastos-before-30s.mp3"
@@ -176,18 +173,21 @@
           data-cover="resource/covers/carty.webp"></div>
 
         <div class="ab-stage">
-          <!-- The "artwork" card: mirrored waveform (click to seek) + caption strip with play -->
+          <p class="ab-caption-title">CARTY — BASTOS</p>
+
+          <!-- The waveform is the progress bar (tap to seek). Raw sits low and grey;
+               mixed & mastered rises into chrome, and a strike of light crosses it on each switch. -->
           <div class="ab-visual">
             <div class="ab-bars" aria-hidden="true"></div>
-            <div class="ab-caption">
-              <button class="player-toggle ab-play" type="button" aria-label="play" disabled>
-                <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
-                <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z" /></svg>
-              </button>
-              <span class="ab-caption-title">CARTY — BASTOS</span>
-              <span class="ab-time" aria-live="off">0:00 / –:––</span>
-              <span class="ab-label">RAW / ORIGINAL</span>
-            </div>
+          </div>
+
+          <div class="ab-transport">
+            <span class="ab-time" aria-live="off">0:00 / –:––</span>
+            <button class="player-toggle ab-play" type="button" aria-label="play" disabled>
+              <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
+              <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z" /></svg>
+            </button>
+            <span class="ab-label">RAW / ORIGINAL</span>
           </div>
 
           <!-- Before / After switch -->
@@ -196,7 +196,6 @@
             <button type="button" class="ab-opt" data-side="raw" aria-pressed="true" data-i18n="ab.before">Before</button>
             <button type="button" class="ab-opt" data-side="final" aria-pressed="false" data-i18n="ab.after">After</button>
           </div>
-
 
           <!-- Hidden: script.js still drives these; the waveform shows progress instead. -->
           <div class="seek-row" hidden>
@@ -210,7 +209,7 @@
     </section>
 
     <!-- ========================================== -->
-    <!-- tOP SONGS BY ME -->
+    <!-- SELECTED WORK -->
     <!-- To add a track: copy one <li>, bump the number, point data-audio at the file. -->
     <!-- ========================================== -->
     <section id="sounds">
@@ -219,19 +218,42 @@
       </div>
 
       <div class="player" data-player>
-        <!-- Soft light behind the glass; takes the active track's cover when it has one. -->
+        <!-- The current track's cover, blurred into a soft light behind the stage. -->
         <div class="player-ambient" aria-hidden="true"></div>
 
-        <!-- 3D card carousel. To show artwork, set data-cover="resource/your-cover.jpg" on a track;
-             empty data-cover keeps the plain placeholder. -->
-        <div class="playlist-frame">
+        <!-- Now playing: the cover, then title, progress and transport, like a music app. -->
+        <div class="np">
+          <span class="now-cover" aria-hidden="true"></span>
+          <div class="player-bar">
+            <div class="player-info">
+              <p class="now-title">track</p>
+              <p class="now-meta">&nbsp;</p>
+            </div>
+            <div class="seek-row">
+              <time class="t-cur">0:00</time>
+              <input class="seek" type="range" min="0" max="100" step="0.1" value="0" aria-label="seek" disabled />
+              <time class="t-dur">0:00</time>
+            </div>
+            <div class="player-controls">
+              <button class="player-skip" type="button" data-step="-1" aria-label="previous track" data-i18n-attr="aria-label:player.prev">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 6v12L3 12zM20 6v12l-8-6z" /></svg>
+              </button>
+              <button class="player-toggle" type="button" aria-label="play" disabled>
+                <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
+                <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z" /></svg>
+              </button>
+              <button class="player-skip" type="button" data-step="1" aria-label="next track" data-i18n-attr="aria-label:player.next">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 6v12l8-6zM4 6v12l8-6z" /></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Track list: tap a row to play it. -->
         <ol class="playlist" aria-label="tracks" data-i18n-attr="aria-label:player.tracks">
           <li>
-            <button class="track" type="button" data-audio="resource/audio/carty-bamboula.mp3" data-title="CARTY — BAMBOULA"
-              data-meta="" data-year="2025" data-cover="resource/covers/carty.webp">
-              <span class="track-cover" aria-hidden="true"></span>
-              <span class="track-num">01</span>
-              <span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>
+            <button class="track" type="button" data-audio="resource/audio/carty-bamboula.mp3" data-title="CARTY — BAMBOULA" data-meta="" data-year="2025" data-cover="resource/covers/carty.webp">
+              <span class="track-idx" aria-hidden="true"><span class="track-num">1</span><span class="eq"><i></i><i></i><i></i></span></span>
               <span class="track-text">
                 <span class="track-title">CARTY — BAMBOULA</span>
                 <span class="track-year">2025</span>
@@ -239,12 +261,8 @@
             </button>
           </li>
           <li>
-            <button class="track" type="button" data-audio="resource/audio/attentat.mp3"
-              data-title="Slime Sandro x Lil Kee x GGORDO — ATTENTAT"
-              data-meta="" data-year="2025" data-cover="resource/covers/attentat.webp">
-              <span class="track-cover" aria-hidden="true"></span>
-              <span class="track-num">02</span>
-              <span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>
+            <button class="track" type="button" data-audio="resource/audio/attentat.mp3" data-title="Slime Sandro x Lil Kee x GGORDO — ATTENTAT" data-meta="" data-year="2025" data-cover="resource/covers/attentat.webp">
+              <span class="track-idx" aria-hidden="true"><span class="track-num">2</span><span class="eq"><i></i><i></i><i></i></span></span>
               <span class="track-text">
                 <span class="track-title">Slime Sandro x Lil Kee x GGORDO — ATTENTAT</span>
                 <span class="track-year">2025</span>
@@ -252,11 +270,8 @@
             </button>
           </li>
           <li>
-            <button class="track" type="button" data-audio="resource/audio/carty-bastos-after.mp3" data-title="CARTY — BASTOS"
-              data-meta="" data-year="2025" data-cover="resource/covers/carty.webp">
-              <span class="track-cover" aria-hidden="true"></span>
-              <span class="track-num">03</span>
-              <span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>
+            <button class="track" type="button" data-audio="resource/audio/carty-bastos-after.mp3" data-title="CARTY — BASTOS" data-meta="" data-year="2025" data-cover="resource/covers/carty.webp">
+              <span class="track-idx" aria-hidden="true"><span class="track-num">3</span><span class="eq"><i></i><i></i><i></i></span></span>
               <span class="track-text">
                 <span class="track-title">CARTY — BASTOS</span>
                 <span class="track-year">2025</span>
@@ -264,11 +279,8 @@
             </button>
           </li>
           <li>
-            <button class="track" type="button" data-audio="resource/audio/tetsuya-ndolo.mp3" data-title="TETSUYA — NDOLO"
-              data-meta="" data-year="2025" data-cover="resource/covers/tetsuya-ndolo.webp">
-              <span class="track-cover" aria-hidden="true"></span>
-              <span class="track-num">04</span>
-              <span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>
+            <button class="track" type="button" data-audio="resource/audio/tetsuya-ndolo.mp3" data-title="TETSUYA — NDOLO" data-meta="" data-year="2025" data-cover="resource/covers/tetsuya-ndolo.webp">
+              <span class="track-idx" aria-hidden="true"><span class="track-num">4</span><span class="eq"><i></i><i></i><i></i></span></span>
               <span class="track-text">
                 <span class="track-title">TETSUYA — NDOLO</span>
                 <span class="track-year">2025</span>
@@ -276,11 +288,8 @@
             </button>
           </li>
           <li>
-            <button class="track" type="button" data-audio="resource/audio/ybs-range-rover.mp3" data-title="YBS — RANGE ROVER"
-              data-meta="" data-year="2025" data-cover="resource/covers/ybs-range-rover.webp">
-              <span class="track-cover" aria-hidden="true"></span>
-              <span class="track-num">05</span>
-              <span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>
+            <button class="track" type="button" data-audio="resource/audio/ybs-range-rover.mp3" data-title="YBS — RANGE ROVER" data-meta="" data-year="2025" data-cover="resource/covers/ybs-range-rover.webp">
+              <span class="track-idx" aria-hidden="true"><span class="track-num">5</span><span class="eq"><i></i><i></i><i></i></span></span>
               <span class="track-text">
                 <span class="track-title">YBS — RANGE ROVER</span>
                 <span class="track-year">2025</span>
@@ -288,34 +297,6 @@
             </button>
           </li>
         </ol>
-        </div>
-
-        <!-- Floating transport pill -->
-        <div class="player-bar glass">
-          <span class="now-cover" aria-hidden="true"></span>
-          <div class="player-info">
-            <p class="now-title">track</p>
-            <p class="now-meta">&nbsp;</p>
-          </div>
-          <div class="player-controls">
-            <button class="player-skip" type="button" data-step="-1" aria-label="previous track" data-i18n-attr="aria-label:player.prev">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M19 5l-9 7 9 7z" /></svg>
-            </button>
-            <button class="player-toggle" type="button" aria-label="play" disabled>
-              <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
-              <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z" /></svg>
-            </button>
-            <button class="player-skip" type="button" data-step="1" aria-label="next track" data-i18n-attr="aria-label:player.next">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M5 5l9 7-9 7z" /></svg>
-            </button>
-          </div>
-          <div class="seek-row">
-            <time class="t-cur">0:00</time>
-            <input class="seek" type="range" min="0" max="100" step="0.1" value="0" aria-label="seek" disabled />
-            <time class="t-dur">0:00</time>
-          </div>
-        </div>
-        <div class="player-dots" role="group" aria-label="choose a track" data-i18n-attr="aria-label:player.choose"></div>
         <p class="sr-only" aria-live="polite" data-player-status></p>
       </div>
 

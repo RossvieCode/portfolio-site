@@ -830,7 +830,7 @@ if (playerEl) {
     glyph.className = 'track-play';
     glyph.setAttribute('aria-hidden', 'true');
     glyph.innerHTML = playerEl.querySelector('.player-toggle').innerHTML;
-    btn.appendChild(glyph);
+    (btn.querySelector('.track-idx') || btn).appendChild(glyph);
   });
   const showCover = (btn) => {
     const src = btn && btn.dataset.cover;
@@ -856,6 +856,8 @@ if (playerEl) {
   // Prev / next and autoplay still wrap from the last track to the first. ---
   const n = tracks.length;
   const wrap = (j) => ((j % n) + n) % n;
+  // The 3D strip only runs when the markup asks for it; the list layout needs no positioning.
+  const carousel = !!playlistEl && playlistEl.classList.contains('is-carousel');
 
   // Next playable track in a direction, wrapping around; never the track itself.
   const availableFrom = (from, dir) => {
@@ -921,7 +923,7 @@ if (playerEl) {
 
   // Bring the `view` card to the centre.
   const positionCards = (smooth = true) => {
-    if (!slots[view]) return;
+    if (!carousel || !slots[view]) return;
     if (smooth) {
       glideTo(scrollFor(view));
     } else {
@@ -1106,7 +1108,7 @@ if (playerEl) {
     on('nexttrack', () => step(1));
   }
 
-  if (playlistEl) {
+  if (playlistEl && carousel) {
     playlistEl.addEventListener('keydown', (e) => {
       if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
       e.preventDefault();
