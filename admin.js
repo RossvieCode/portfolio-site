@@ -109,12 +109,13 @@ signoutBtn.addEventListener('click', async () => { await sb.auth.signOut(); loca
 
 function loginView(message) {
   signoutBtn.hidden = true;
+  document.body.classList.add('is-login');
   const msg = h('p', { class: 'msg is-error', role: 'alert' }, message || '');
   const email = h('input', { class: 'input', type: 'email', autocomplete: 'username', required: true });
   const pass = h('input', { class: 'input', type: 'password', autocomplete: 'current-password', required: true });
-  const btn = h('button', { class: 'btn', type: 'submit' }, 'Log in');
+  const btn = h('button', { class: 'btn login-btn', type: 'submit' }, 'Log in');
   const form = h('form', {
-    class: 'gate-card',
+    class: 'login-card',
     onsubmit: async (e) => {
       e.preventDefault();
       btn.disabled = true;
@@ -126,13 +127,17 @@ function loginView(message) {
     },
   },
     h('p', { class: 'kicker' }, 'Studio'),
-    h('h1', null, 'Log in'),
+    h('h1', null, 'Welcome back'),
+    h('p', { class: 'login-lead' }, 'Your projects, listeners and plays.'),
     h('label', { class: 'field' }, h('span', null, 'Email'), email),
     h('label', { class: 'field' }, h('span', null, 'Password'), pass),
     msg,
     btn,
   );
-  mount(h('section', { class: 'gate' }, form));
+  mount(h('section', { class: 'login' },
+    h('div', { class: 'login-sky', 'aria-hidden': 'true' }, h('i', { class: 'login-mist' }), h('i', { class: 'login-flash' })),
+    h('img', { class: 'login-logo', src: 'resource/logo-ocompos.webp', alt: 'Ocompos', width: 1100, height: 378 }),
+    form));
   email.focus();
 }
 
@@ -157,6 +162,7 @@ let live = null;  // realtime channel of the open Insights view
 
 async function route() {
   if (live) { sb.removeChannel(live); live = null; }
+  document.body.classList.remove('is-login');
   if (!(await requireOwner())) return;
   const hash = location.hash.slice(1);
   const [view, id] = hash.split('=');
@@ -500,11 +506,31 @@ async function insightsView(id) {
   const plays = ev.filter((e) => e.type === 'play');
   const downloads = ev.filter((e) => e.type === 'download');
 
+  // Plays per day over the last two weeks, oldest first
+  const DAYS = 14;
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const perDay = Array(DAYS).fill(0);
+  plays.forEach((e) => {
+    const d = new Date(e.created_at); d.setHours(0, 0, 0, 0);
+    const back = Math.round((today - d) / 86400000);
+    if (back >= 0 && back < DAYS) perDay[DAYS - 1 - back]++;
+  });
+  const dayMax = Math.max(1, ...perDay);
+  const week = perDay.slice(-7).reduce((a, b) => a + b, 0);
   const stats = h('div', { class: 'stats' },
-    [['Plays', plays.length], ['Listeners', people.length], ['Comments', count(cm, (c) => !c.is_admin)], ['Saves', sv.length], ['Downloads', downloads.length]]
+    h('div', { class: 'stat stat--hero' },
+      h('span', null, 'Plays'),
+      h('strong', null, plays.length),
+      h('em', null, week ? week + ' in the last 7 days' : 'None in the last 7 days'),
+      h('div', { class: 'spark', role: 'img', 'aria-label': 'Plays per day, last 14 days: ' + perDay.join(', ') },
+        perDay.map((n) => h('i', { class: n ? 'on' : null, style: 'height:' + Math.max(8, Math.round((n / dayMax) * 100)) + '%' })))),
+    [['Listeners', people.length], ['Comments', count(cm, (c) => !c.is_admin)], ['Saves', sv.length], ['Downloads', downloads.length]]
       .map(([label, n]) => h('div', { class: 'stat' }, h('span', null, label), h('strong', null, n))));
+  const meter = (n, max) => h('span', { class: 'meter', 'aria-hidden': 'true' }, h('i', { style: 'width:' + (max ? Math.round((n / max) * 100) : 0) + '%' }));
+  const plural = (n, one) => n + ' ' + one + (n === 1 ? '' : 's');
 
   // --- tab: tracks ---
+  const trackMax = Math.max(0, ...(tracks || []).map((t) => count(plays, (e) => e.track_id === t.id)));
   const tracksTab = () => h('ul', { class: 'rows' }, (tracks || []).map((t, i) => {
     const byWho = {};
     plays.filter((e) => e.track_id === t.id).forEach((e) => { byWho[e.listener_id] = (byWho[e.listener_id] || 0) + 1; });
@@ -513,11 +539,12 @@ async function insightsView(id) {
       h('span', { class: 'lead-num' }, i + 1),
       h('div', { style: 'min-width:0' },
         h('div', { class: 'title' }, t.title),
+        meter(count(plays, (e) => e.track_id === t.id), trackMax),
         h('div', { class: 'sub' },
-          h('span', null, '▷ ' + count(plays, (e) => e.track_id === t.id)),
-          h('span', null, '♡ ' + count(sv, (s) => s.track_id === t.id)),
-          h('span', null, '💬 ' + count(cm, (c) => c.track_id === t.id && !c.is_admin)),
-          p.downloads_enabled || downloads.length ? h('span', null, '⬇ ' + count(downloads, (e) => e.track_id === t.id)) : null)),
+          h('span', { class: 'sub-strong' }, plural(count(plays, (e) => e.track_id === t.id), 'play')),
+          h('span', null, plural(count(sv, (s) => s.track_id === t.id), 'save')),
+          h('span', null, plural(count(cm, (c) => c.track_id === t.id && !c.is_admin), 'comment')),
+          p.downloads_enabled || downloads.length ? h('span', null, plural(count(downloads, (e) => e.track_id === t.id), 'download')) : null)),
       h('span', { class: 'right' }, fmtTime(t.duration_s)),
       who.length ? h('details', null, h('summary', null, 'Who played it'),
         h('ul', null, who.map(([lid, n]) => h('li', null, `${personById.get(lid).name}: ${n}`)))) : null);
@@ -531,6 +558,7 @@ async function insightsView(id) {
       opens: count(ev, (e) => e.listener_id === l.id && e.type === 'open'),
     })).sort((a, b) => b.plays - a.plays || new Date(b.l.last_seen) - new Date(a.l.last_seen));
     if (!rows.length) return h('p', { class: 'empty' }, 'Nobody has opened this project yet.');
+    const listenerMax = Math.max(0, ...rows.map((r) => r.plays));
     return h('ul', { class: 'rows' }, rows.map(({ l, plays: n, opens }) => {
       const perTrack = {};
       plays.filter((e) => e.listener_id === l.id).forEach((e) => { perTrack[e.track_id] = (perTrack[e.track_id] || 0) + 1; });
@@ -538,8 +566,9 @@ async function insightsView(id) {
         h('span', { class: 'avatar', 'aria-hidden': 'true' }, (l.name[0] || '?').toUpperCase()),
         h('div', { style: 'min-width:0' },
           h('div', { class: 'title' }, l.name),
+          meter(n, listenerMax),
           h('div', { class: 'sub' },
-            h('span', null, '▷ ' + n),
+            h('span', { class: 'sub-strong' }, plural(n, 'play')),
             h('span', null, opens + (opens === 1 ? ' visit' : ' visits')),
             h('span', null, device(l.user_agent)))),
         h('span', { class: 'right' }, 'seen ' + fmtAgo(l.last_seen)),
@@ -550,7 +579,7 @@ async function insightsView(id) {
   };
 
   // --- tab: activity ---
-  const verbs = { open: ['🔓', 'opened the project'], play: ['▶', 'listened to'], save: ['♡', 'saved'], unsave: ['♡', 'unsaved'], download: ['⬇', 'downloaded'] };
+  const verbs = { open: ['open', 'opened the project'], play: ['play', 'listened to'], save: ['save', 'saved'], unsave: ['unsave', 'unsaved'], download: ['download', 'downloaded'] };
   const activityTab = () => {
     const items = ev.slice(0, 150);
     if (!items.length) return h('p', { class: 'empty' }, 'No activity yet.');
@@ -558,7 +587,7 @@ async function insightsView(id) {
       const [icon, verb] = verbs[e.type] || ['•', e.type];
       const tr = e.track_id ? trackById.get(e.track_id) : null;
       return h('li', { class: 'row-item' },
-        h('span', { class: 'activity-icon', 'aria-hidden': 'true' }, icon),
+        h('span', { class: 'activity-icon is-' + icon, 'aria-hidden': 'true' }),
         h('div', { style: 'min-width:0' },
           h('div', { class: 'title' }, h('strong', null, personById.get(e.listener_id).name), ' ', verb, tr ? ' ' + tr.title : '')),
         h('span', { class: 'right' }, fmtAgo(e.created_at)));
@@ -628,8 +657,10 @@ async function insightsView(id) {
         h('button', { class: 'btn btn--small', type: 'button', onclick: () => nav('edit=' + id) }, 'Edit'))),
     h('div', { class: 'insights-head' },
       coverEl(coverUrl),
-      h('h2', null, p.title),
-      h('p', null, [p.artist, `${(tracks || []).length} tracks`, p.is_active ? null : 'closed'].filter(Boolean).join(' · '))),
+      h('div', { class: 'insights-title' },
+        h('p', { class: 'kicker' }, 'Insights', h('span', { class: 'live-dot' + (p.is_active ? '' : ' is-closed') }, p.is_active ? 'Open' : 'Closed')),
+        h('h2', null, p.title),
+        h('p', null, [p.artist, plural((tracks || []).length, 'track')].filter(Boolean).join(' · ')))),
     stats,
     tabBar,
     body,
