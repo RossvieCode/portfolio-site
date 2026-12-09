@@ -30,6 +30,7 @@
 
       'hero.title': 'Turning emotion <span class="highlight">into sound</span>',
       'hero.sub': 'Recording • Mix • Mastering',
+      'hero.h1': 'Ocompos, recording, mix and mastering engineer',
       'hero.book': 'Book a session',
       'hero.listen': 'Hear my work',
 
@@ -204,6 +205,7 @@
 
       'hero.title': 'Transformer l’émotion <span class="highlight">en son</span>',
       'hero.sub': 'Enregistrement • Mix • Mastering',
+      'hero.h1': 'Ocompos, ingénieur d’enregistrement, de mix et de mastering',
       'hero.book': 'Réserver une session',
       'hero.listen': 'Écouter mes sons',
 

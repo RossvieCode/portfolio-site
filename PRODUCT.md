@@ -44,7 +44,7 @@ The site belongs to Ocompos (byocompos), a recording, mixing and mastering engin
 ## Brand Commitments
 
 - Name: **Ocompos**, signed "by Ocompos" / BYOCOMPOS. Logo files: `resource/logo-ocompos.png` / `.webp`; portrait/avatar: `resource/logo.jpeg`; favicon: `favicon.svg`; share image: `resource/og-image.png`.
-- Tagline in use: "Turning emotion into sound"; subtitle "Recording • Mix • Mastering".
+- The hero is the logo alone (since 2026-12-09): the tagline "Turning emotion into sound" and the "Recording • Mix • Mastering" line were removed at the owner's request; a visually hidden h1 names the services for search and screen readers. First visit of a session opens with a short storm intro (smoke, a lightning strike lighting the chrome logo, then the logo glides into the hero), done in intro.js + style.css; it is skipped with reduced motion, deep links, or any tap/scroll.
 - Voice: first person, direct, short sentences, with no studio jargon aimed at the artist ("make your record sound like the version you hear in your head").
 - French addresses the artist as **tu**, never vous, matching the WhatsApp booking message ("Salut Ocompos…").
 - Look: a dark, starry night ground. Don't use the release covers as hero or background decoration; they appear only where a specific track is shown.

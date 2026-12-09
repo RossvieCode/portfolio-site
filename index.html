@@ -43,11 +43,34 @@
     rel="stylesheet">
 
   <link rel="stylesheet" href="style.css">
+
+  <!-- Opening transition: first visit of the session only, never with reduced motion or a deep link.
+       The class is set before first paint so nothing flashes; a timer clears it if intro.js never runs. -->
+  <script>
+    try {
+      if (!sessionStorage.getItem('ocompos-intro') && !location.hash &&
+          !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        document.documentElement.classList.add('intro-on');
+        setTimeout(function () { document.documentElement.classList.remove('intro-on'); }, 7000);
+      }
+    } catch (e) {}
+  </script>
 </head>
 
 <body>
 
   <a class="skip-link" href="#main" data-i18n="skip">skip to content</a>
+
+  <!-- Opening transition: smoke, a strike of lightning, the logo lit in it, then the logo glides into the hero. -->
+  <div class="intro" id="intro" aria-hidden="true">
+    <i class="intro-mist"></i>
+    <i class="intro-bolt"></i>
+    <i class="intro-flash"></i>
+    <div class="intro-mark">
+      <img class="intro-logo" src="resource/logo-ocompos.webp" alt="" width="1100" height="378" />
+      <i class="intro-shine"></i>
+    </div>
+  </div>
 
   <!-- Scroll progress: a hairline across the top (CSS scroll timeline; script.js fallback). -->
   <div class="progress" aria-hidden="true"></div>
@@ -100,15 +123,19 @@
     <!-- HERO: the logo on the dark starfield -->
     <!-- ========================================== -->
     <section class="hero" id="home">
+      <!-- Storm behind the logo: mist, distant lightning. Stars stay visible around it. -->
+      <div class="hero-storm" aria-hidden="true">
+        <i class="storm-mist"></i>
+        <i class="storm-bolt"></i>
+        <i class="storm-flash"></i>
+      </div>
       <div class="hero-content hero-stage">
         <picture class="hero-logo-wrap">
           <source srcset="resource/logo-ocompos.webp" type="image/webp" />
           <img src="resource/logo-ocompos.png" alt="Ocompos" class="hero-logo" width="1100" height="378" fetchpriority="high" />
         </picture>
 
-        <h1 class="title" data-i18n="hero.title">Turning emotion <span class="highlight">into sound</span></h1>
-
-        <p class="subtitle" data-i18n="hero.sub">Recording • Mix • Mastering</p>
+        <h1 class="sr-only" data-i18n="hero.h1">Ocompos, recording, mix and mastering engineer</h1>
 
 
           <div class="hero-actions">
@@ -502,6 +529,7 @@
     </div>
   </div>
 
+  <script src="intro.js"></script>
   <script src="i18n.js"></script>
   <script src="script.js"></script>
 
