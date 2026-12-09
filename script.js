@@ -102,6 +102,17 @@ if (hamburger && mobileNav) {
 // ============================================
 if (hasGsap) document.documentElement.classList.add('gsap-ready');
 
+// The chain's signal runs once, when the list is well into view (CSS waits
+// for .active). Its own observer, so it starts with or without GSAP.
+document.querySelectorAll('.chain').forEach(chain => {
+  const io = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) return;
+    chain.classList.add('active');
+    io.disconnect();
+  }, { rootMargin: '0px 0px -25% 0px' });
+  io.observe(chain);
+});
+
 // --- Fallback: no GSAP ---
 if (!hasGsap) {
   const revealElements = document.querySelectorAll('.reveal');
@@ -175,7 +186,7 @@ if (hasGsap) {
 
   const REVEAL_FROM = { opacity: 0, y: 28 };
   const REVEAL_TO = { opacity: 1, y: 0, duration: 0.8, ease: 'power3.out' };
-  const STAGGER_GRIDS = '.svc-grid, .works-grid, .playlist, .carousel-track';
+  const STAGGER_GRIDS = '.svc-grid, .works-grid, .playlist, .collab-list';
 
   const mm = gsap.matchMedia();
   mm.add({
@@ -247,7 +258,7 @@ if (hasGsap) {
 
     // --- Sounds player: the panel reveals, then its cards stagger in ---
     // Cards (.track), not their <li> slots: script.js owns each slot's 3D
-    // transform. (The client carousel is a marquee and is not staggered.)
+    // transform. (The credits wall reveals as one block.)
     document.querySelectorAll('.player.reveal').forEach(player => {
       handled.add(player);
       const rows = player.querySelectorAll('.playlist > li > .track');

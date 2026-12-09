@@ -190,7 +190,7 @@ html[data-lang="en"] .lang-toggle::before { transform: translateX(100%); }
 .ge-flash {
   inset: 0; opacity: 0;
   background: radial-gradient(closest-side at 62% 35%, rgba(200, 212, 255, 0.5), transparent);
-  animation: ge-flash 6.5s linear 1.2s infinite;
+  animation: ge-flash 9s linear 1.2s infinite;
 }
 .ge-bolt {
   right: 22%; top: 4%; height: 62%; aspect-ratio: 1 / 2; opacity: 0;
@@ -198,14 +198,14 @@ html[data-lang="en"] .lang-toggle::before { transform: translateX(100%); }
     radial-gradient(closest-side at 50% 30%, rgba(190, 205, 255, 0.4), transparent);
   -webkit-mask-image: linear-gradient(#000 45%, transparent 95%);
           mask-image: linear-gradient(#000 45%, transparent 95%);
-  animation: ge-bolt 9s linear 2.6s infinite;
+  animation: ge-bolt 9s linear 1.2s infinite;
 }
 .ge-mark {
   position: relative; width: clamp(170px, 52vw, 250px);
   filter: drop-shadow(0 18px 30px rgba(0, 0, 0, 0.7));
   animation: ge-float 7s ease-in-out infinite alternate;
 }
-.ge-mark .emblem { animation: ge-lit 6.5s linear 1.2s infinite; }
+.ge-mark .emblem { animation: ge-lit 9s linear 1.2s infinite; }
 /* Light running over the metal, cut to the emblem's own shape */
 .ge-shine {
   position: absolute; inset: 0; pointer-events: none;
@@ -218,27 +218,33 @@ html[data-lang="en"] .lang-toggle::before { transform: translateX(100%); }
 
 @keyframes ge-drift { to { transform: translate3d(-600px, -600px, 0); } }
 @keyframes ge-float { from { translate: 0 -4px; rotate: -1.5deg; } to { translate: 0 6px; rotate: 1.5deg; } }
+/* The metal catches the flash */
+/* Gate storm clock (9s): flash at the start, bolt at 55%, never together */
 @keyframes ge-flash {
-  0%, 55%   { opacity: 0; }
-  55.6%     { opacity: 1; }
-  56.6%     { opacity: 0.15; }
-  57.8%     { opacity: 0.75; }
-  62%, 100% { opacity: 0; }
+  0%        { opacity: 0; }
+  0.7%      { opacity: 1; }
+  1.8%      { opacity: 0.15; }
+  3.1%      { opacity: 0.75; }
+  8%, 100%  { opacity: 0; }
 }
 @keyframes ge-bolt {
-  0%, 60%   { opacity: 0; }
-  60.4%     { opacity: 1; }
-  61.1%     { opacity: 0.15; }
-  61.8%     { opacity: 0.9; }
-  64.5%, 100% { opacity: 0; }
+  0%, 55%   { opacity: 0; }
+  55.5%     { opacity: 1; }
+  56.3%     { opacity: 0.15; }
+  57.1%     { opacity: 0.9; }
+  60%, 100% { opacity: 0; }
 }
-/* The metal catches the flash */
+/* The metal catches each strike */
 @keyframes ge-lit {
-  0%, 55%   { filter: brightness(1); }
-  55.6%     { filter: brightness(1.6); }
-  56.6%     { filter: brightness(1.05); }
-  57.8%     { filter: brightness(1.4); }
-  64%, 100% { filter: brightness(1); }
+  0%        { filter: brightness(1); }
+  0.7%      { filter: brightness(1.6); }
+  1.8%      { filter: brightness(1.05); }
+  3.1%      { filter: brightness(1.4); }
+  8%        { filter: brightness(1); }
+  55%       { filter: brightness(1); }
+  55.5%     { filter: brightness(1.35); }
+  57.1%     { filter: brightness(1.25); }
+  60%, 100% { filter: brightness(1); }
 }
 @keyframes ge-shine {
   0%        { background-position: 100% 0; }
@@ -868,19 +874,19 @@ button.stamp:hover { background: rgb(var(--accent-rgb) / 0.28); }
   right: 6%;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 200'%3E%3Cfilter id='g' x='-50%25' y='-10%25' width='200%25' height='120%25'%3E%3CfeGaussianBlur stdDeviation='3'/%3E%3C/filter%3E%3Cg fill='none' stroke-linejoin='bevel'%3E%3Cpath d='M64 0L55 40L67 46L48 94L59 99L41 152L51 156L37 200' stroke='%23aebfff' stroke-width='7' filter='url(%23g)'/%3E%3Cpath d='M64 0L55 40L67 46L48 94L59 99L41 152L51 156L37 200' stroke='%23fff' stroke-width='1.6'/%3E%3Cpath d='M55 40L41 62L45 66L31 88' stroke='%23fff' stroke-width='.9'/%3E%3Cpath d='M48 94L62 118L57 121L66 140' stroke='%23fff' stroke-width='.7'/%3E%3C/g%3E%3C/svg%3E"),
     radial-gradient(closest-side at 50% 32%, rgba(190, 205, 255, 0.42), rgba(150, 165, 220, 0.12) 60%, transparent);
-  animation: strike 7s linear 2.5s infinite paused;
+  animation: clock-a 12s linear 1s infinite paused;
 }
 .sky-bolt--b {
   left: 4%; top: 4%; width: 24%;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 200'%3E%3Cfilter id='g' x='-50%25' y='-10%25' width='200%25' height='120%25'%3E%3CfeGaussianBlur stdDeviation='2.6'/%3E%3C/filter%3E%3Cg fill='none' stroke-linejoin='bevel'%3E%3Cpath d='M38 0L47 30L36 36L56 78L44 84L61 128L52 133L66 182' stroke='%23b4c2ff' stroke-width='6' filter='url(%23g)'/%3E%3Cpath d='M38 0L47 30L36 36L56 78L44 84L61 128L52 133L66 182' stroke='%23fff' stroke-width='1.4'/%3E%3Cpath d='M36 36L22 58L27 61L14 92L19 96L9 118' stroke='%23fff' stroke-width='.8'/%3E%3Cpath d='M56 78L74 96L70 100L83 121' stroke='%23fff' stroke-width='.6'/%3E%3C/g%3E%3C/svg%3E"),
     radial-gradient(closest-side at 50% 32%, rgba(190, 205, 255, 0.42), rgba(150, 165, 220, 0.12) 60%, transparent);
-  animation: strike 9.5s linear 6s infinite paused;
+  animation: clock-b 12s linear 1s infinite paused;
 }
 .sky-bolt--c {
   left: 38%; top: -6%; width: 20%; opacity: 0;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 200'%3E%3Cfilter id='g' x='-50%25' y='-10%25' width='200%25' height='120%25'%3E%3CfeGaussianBlur stdDeviation='2.4'/%3E%3C/filter%3E%3Cg fill='none' stroke-linejoin='bevel'%3E%3Cpath d='M50 0L44 26L55 31L40 66L50 70L38 104' stroke='%23b4c2ff' stroke-width='5' filter='url(%23g)'/%3E%3Cpath d='M50 0L44 26L55 31L40 66L50 70L38 104' stroke='%23fff' stroke-width='1.2'/%3E%3Cpath d='M55 31L70 50L66 53L78 72' stroke='%23fff' stroke-width='.7'/%3E%3C/g%3E%3C/svg%3E"),
     radial-gradient(closest-side at 50% 32%, rgba(190, 205, 255, 0.42), rgba(150, 165, 220, 0.12) 60%, transparent);
-  animation: strike-far 12.5s linear 9s infinite paused;
+  animation: clock-c 12s linear 1s infinite paused;
 }
 /* A wide sheet flash, the light from strikes you don't see */
 .sky-flash {
@@ -888,7 +894,7 @@ button.stamp:hover { background: rgb(var(--accent-rgb) / 0.28); }
   background:
     radial-gradient(70% 45% at 70% 8%, rgba(200, 212, 255, 0.5), transparent 70%),
     radial-gradient(110% 70% at 40% 20%, rgba(180, 192, 230, 0.18), transparent 70%);
-  animation: sheet-flash 5.5s linear 1s infinite paused;
+  animation: clock-flash 12s linear 1s infinite paused;
 }
 /* Shade the bottom so the controls always read cleanly */
 .sky::after {
@@ -900,6 +906,39 @@ button.stamp:hover { background: rgb(var(--accent-rgb) / 0.28); }
 .sheet[data-state="playing"] .art-shine,
 .sheet[data-state="playing"] .sky > i { animation-play-state: running; }
 
+/* One storm clock for the whole player (12s, all layers share it): each strike owns
+   its own window, at least 3s from the next, so flashes can never stack.
+   Any one second holds at most a single on-off-on flicker. */
+@keyframes clock-flash {
+  0%        { opacity: 0; }
+  0.5%      { opacity: 0.85; }
+  1.2%      { opacity: 0.1; }
+  2.1%      { opacity: 0.55; }
+  5%, 100%  { opacity: 0; }
+}
+@keyframes clock-a {
+  0%, 25%   { opacity: 0; }
+  25.4%     { opacity: 1; }
+  26%       { opacity: 0.12; }
+  26.7%     { opacity: 0.95; }
+  27.5%     { opacity: 0.4; }
+  30%, 100% { opacity: 0; }
+}
+@keyframes clock-c {
+  0%, 50%   { opacity: 0; }
+  50.4%     { opacity: 0.7; }
+  51%       { opacity: 0.1; }
+  51.6%     { opacity: 0.6; }
+  54%, 100% { opacity: 0; }
+}
+@keyframes clock-b {
+  0%, 75%   { opacity: 0; }
+  75.4%     { opacity: 1; }
+  76%       { opacity: 0.12; }
+  76.7%     { opacity: 0.95; }
+  77.5%     { opacity: 0.4; }
+  80%, 100% { opacity: 0; }
+}
 @keyframes art-camera {
   from { scale: 1; translate: 0 0; }
   50%  { scale: 1.1; translate: -1.5% 2%; }
@@ -916,28 +955,6 @@ button.stamp:hover { background: rgb(var(--accent-rgb) / 0.28); }
 @keyframes sky-roll {
   from { transform: translate3d(0, 0, 0); }
   to   { transform: translate3d(-480px, 0, 0); }
-}
-@keyframes strike {
-  0%, 52%     { opacity: 0; }
-  52.5%       { opacity: 1; }
-  53.2%       { opacity: 0.12; }
-  54%         { opacity: 0.95; }
-  55%         { opacity: 0.4; }
-  58%, 100%   { opacity: 0; }
-}
-@keyframes strike-far {
-  0%, 70%   { opacity: 0; }
-  70.4%     { opacity: 0.7; }
-  71%       { opacity: 0.1; }
-  71.6%     { opacity: 0.6; }
-  74%, 100% { opacity: 0; }
-}
-@keyframes sheet-flash {
-  0%, 30%   { opacity: 0; }
-  30.6%     { opacity: 0.85; }
-  31.4%     { opacity: 0.1; }
-  32.4%     { opacity: 0.55; }
-  36%, 100% { opacity: 0; }
 }
 
 /* Wider screens: the emblem keeps a sensible size, still floating in the storm */

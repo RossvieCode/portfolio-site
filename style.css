@@ -27,6 +27,9 @@
   --signal-wash: rgba(163, 173, 187, 0.07);
   --signal-line: rgba(163, 173, 187, 0.20);
   --signal-glow: rgba(163, 173, 187, 0.14);
+  --bar-raw: #3a3f48;            /* unheard waveform bars */
+  --bar-played: #6b7381;         /* waveform behind the playhead */
+  --chrome-hi: #dfe4ec;          /* brightest chrome highlight */
  
   /* --- Type: neutral off-whites and grays. --- */
   --text-primary: #e8e8ea;
@@ -1325,7 +1328,7 @@ section {
   gap: 1.5rem;
   max-width: 1080px;
   margin: 0 auto;
-  padding-top: clamp(2rem, 4vw, 3rem);
+  padding-top: clamp(3rem, 7vw, 5rem);
   border-top: 1px solid var(--hairline-strong);
 }
 
@@ -1359,8 +1362,8 @@ section {
   align-items: center;
   gap: 1.25rem;
   max-width: 520px;
-  margin: 2rem auto 0;
-  padding: clamp(1.75rem, 5vw, 2.6rem);
+  margin: clamp(2.5rem, 6vw, 3.5rem) auto 0;
+  padding: clamp(2.5rem, 7vw, 3.5rem) clamp(1.5rem, 5vw, 2.75rem);
   text-align: center;
   background: var(--ink-800);
   border: 1px solid var(--ink-500);
@@ -1483,45 +1486,29 @@ section {
   padding-left: 0.12em;
 }
 
-.carousel-wrapper {
-  position: relative;
-  z-index: 2;
-  width: 100%;
-  overflow: hidden;
-  padding: 1rem 0 2rem 0;
-  mask-image: linear-gradient(to right, transparent 0%, #000 12%, #000 88%, transparent 100%);
-  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 12%, #000 88%, transparent 100%);
+/* Collaborator names: a still credits wall. Every name stays readable;
+   nothing scrolls on its own. */
+.credits {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: clamp(1rem, 3vw, 2rem) clamp(1.25rem, 4vw, 2rem) clamp(1.5rem, 4vw, 2.5rem);
 }
 
-.carousel-track {
-  display: flex;
-  width: max-content;
-  gap: 0;
-  animation: scrollInfinite 40s linear infinite;
-  will-change: transform;
-}
-
-@keyframes scrollInfinite {
-  0%   { transform: translateX(0); }
-  100% { transform: translateX(-50%); }
-}
-
-/* Collaborator names — a typographic credits ticker, no avatars. */
 .collab-list {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
-  flex-shrink: 0;
-  gap: clamp(1.6rem, 3.4vw, 2.8rem);
-  /* Trailing space equals the gap so both copies join seamlessly at -50%. */
-  padding-right: clamp(1.6rem, 3.4vw, 2.8rem);
+  column-gap: clamp(1.1rem, 3vw, 2.4rem);
+  row-gap: clamp(0.6rem, 1.8vw, 1.1rem);
   margin: 0;
+  padding: 0;
   list-style: none;
 }
 
 .collab-name {
   display: flex;
   align-items: center;
-  gap: clamp(1.6rem, 3.4vw, 2.8rem);
   font-family: var(--font-display);
   font-size: clamp(1.5rem, 3.6vw, 2.5rem);
   font-weight: 800;
@@ -1545,16 +1532,6 @@ section {
 }
 
 
-/* Small signal-gray diamond between names. */
-.collab-name::after {
-  content: '';
-  width: 7px;
-  height: 7px;
-  flex-shrink: 0;
-  background: var(--signal);
-  transform: rotate(45deg);
-  -webkit-text-stroke: 0;
-}
 
 
 /* ==========================================================================
@@ -1969,10 +1946,13 @@ footer {
    REDUCED MOTION
    ========================================================================== */
 @media (prefers-reduced-motion: reduce) {
-  * {
+  /* Movement stops; state changes still fade, so feedback isn't a hard cut. */
+  *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition-property: opacity, color, background-color, border-color, outline-color, box-shadow !important;
+    transition-duration: 0.15s !important;
+    transition-delay: 0s !important;
     scroll-behavior: auto !important;
   }
 
@@ -1986,22 +1966,6 @@ footer {
     animation: none !important;
   }
 
-  .carousel-track {
-    animation: none !important;
-    width: auto;
-    justify-content: center;
-  }
-
-  .collab-list {
-    flex-wrap: wrap;
-    justify-content: center;
-    padding: 0 1.5rem;
-    row-gap: 1rem;
-  }
-
-  .collab-list[aria-hidden="true"] {
-    display: none;
-  }
 
   .wa-dock {
     transition: opacity 0.2s ease;
@@ -2331,7 +2295,7 @@ html::after {
   border-radius: 50%;
   background: var(--ink-400);
   border: 1px solid var(--hairline-strong);
-  animation: chain-dot var(--cycle) linear infinite;
+  animation: chain-dot var(--cycle) linear both paused;
   animation-delay: calc(var(--k) * var(--hop));
 }
 
@@ -2357,7 +2321,7 @@ html::after {
   background: linear-gradient(to bottom, transparent, var(--signal-bright), transparent) no-repeat;
   background-size: 100% 40%;
   background-position: 0 -67%;
-  animation: chain-run-y var(--cycle) linear infinite;
+  animation: chain-run-y var(--cycle) linear both paused;
   animation-delay: calc(var(--k) * var(--hop));
 }
 
@@ -2369,7 +2333,7 @@ html::after {
   letter-spacing: 0.01em;
   text-transform: uppercase;
   color: var(--text-secondary);
-  animation: chain-word var(--cycle) linear infinite;
+  animation: chain-word var(--cycle) linear both paused;
   animation-delay: calc(var(--k) * var(--hop));
 }
 
@@ -2379,6 +2343,13 @@ html::after {
   font-size: 1rem;
   line-height: 1.45;
   color: var(--text-secondary);
+}
+
+/* The signal runs the chain once, when the list scrolls in. */
+.chain.active .chain-dot,
+.chain.active .chain-step h3,
+.chain.active .chain-step::after {
+  animation-play-state: running;
 }
 
 /* Desktop: the chain runs left to right across four equal columns. */
@@ -2436,15 +2407,13 @@ html::after {
 
 /* A stage lights as the signal arrives, then settles back. */
 @keyframes chain-word {
-  0%, 2%   { color: var(--text-secondary); }
-  6%, 30%  { color: var(--text-primary); }
-  48%, 100% { color: var(--text-secondary); }
+  0%, 2%    { color: var(--text-secondary); }
+  6%, 100%  { color: var(--text-primary); }
 }
 
 @keyframes chain-dot {
-  0%, 2%   { background: var(--ink-400); box-shadow: none; }
-  6%, 30%  { background: var(--signal-bright); box-shadow: 0 0 0 4px rgba(163, 173, 187, 0.14), 0 0 18px var(--signal-glow); }
-  48%, 100% { background: var(--ink-400); box-shadow: none; }
+  0%, 2%    { background: var(--ink-400); }
+  6%, 100%  { background: var(--signal-bright); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2596,7 +2565,7 @@ html.intro-out .hero-actions { opacity: 1; translate: 0 0; transition: opacity 0
 .storm-flash {
   inset: 0; opacity: 0;
   background: radial-gradient(48% 34% at 50% 40%, rgba(200, 212, 255, 0.32), transparent 70%);
-  animation: storm-flash 9s linear 3s infinite;
+  animation: storm-flash 12s linear 3s infinite;
 }
 .storm-bolt {
   right: 10%; top: 6%; width: clamp(60px, 11vw, 140px); aspect-ratio: 1 / 2; opacity: 0;
@@ -2604,7 +2573,7 @@ html.intro-out .hero-actions { opacity: 1; translate: 0 0; transition: opacity 0
     radial-gradient(closest-side at 50% 30%, rgba(190, 205, 255, 0.35), transparent);
   -webkit-mask-image: linear-gradient(#000 40%, transparent 92%);
           mask-image: linear-gradient(#000 40%, transparent 92%);
-  animation: storm-bolt 14s linear 6s infinite;
+  animation: storm-bolt 12s linear 3s infinite;
 }
 .hero-logo-wrap::after {
   content: ''; position: absolute; inset: 0; pointer-events: none;
@@ -2613,19 +2582,20 @@ html.intro-out .hero-actions { opacity: 1; translate: 0 0; transition: opacity 0
 html.hero-off .hero-storm > i,
 html.hero-off .hero-logo-wrap::after { animation-play-state: paused; }
 
+/* Hero storm clock (12s): a sheet flash, then a bolt half a cycle later */
 @keyframes storm-flash {
-  0%, 62%   { opacity: 0; }
-  62.6%     { opacity: 0.9; }
-  63.4%     { opacity: 0.1; }
-  64.4%     { opacity: 0.6; }
-  68%, 100% { opacity: 0; }
+  0%        { opacity: 0; }
+  0.5%      { opacity: 0.9; }
+  1.2%      { opacity: 0.1; }
+  2.1%      { opacity: 0.6; }
+  5%, 100%  { opacity: 0; }
 }
 @keyframes storm-bolt {
-  0%, 58%   { opacity: 0; }
-  58.4%     { opacity: 0.85; }
-  59%       { opacity: 0.12; }
-  59.6%     { opacity: 0.75; }
-  62%, 100% { opacity: 0; }
+  0%, 50%   { opacity: 0; }
+  50.4%     { opacity: 0.85; }
+  51%       { opacity: 0.12; }
+  51.6%     { opacity: 0.75; }
+  54%, 100% { opacity: 0; }
 }
 @keyframes logo-shine-loop {
   0%        { background-position: 100% 0; }
@@ -2736,12 +2706,12 @@ html.hero-off .hero-logo-wrap::after { animation-play-state: paused; }
   flex: 1 1 0; min-width: 0; max-width: 8px;
   height: calc(var(--h) * 100%);
   border-radius: 3px;
-  background: #3a3f48;
+  background: var(--bar-raw);
   scale: 1 0.58;
   transition: scale 0.7s var(--ease), background-color 0.5s ease;
   transition-delay: calc(var(--d) * -0.35);
 }
-.ab-bar.is-played { background: #6b7381; }
+.ab-bar.is-played { background: var(--bar-played); }
 .ab[data-side="final"] .ab-bar {
   scale: 1 1;
   background: linear-gradient(to bottom, #ffffff, #b9c1cc 50%, #ffffff);
@@ -2879,8 +2849,10 @@ html.hero-off .hero-logo-wrap::after { animation-play-state: paused; }
 .track-play, .track .eq { position: absolute; inset: 0; display: none; place-items: center; }
 .track-play svg { width: 18px; height: 18px; fill: var(--text-primary); }
 .track-play .icon-pause { display: none; }
-.track:hover:not(.is-active) .track-num { display: none; }
-.track:hover:not(.is-active) .track-play { display: grid; }
+.track:hover:not(.is-active) .track-num,
+.track:focus-visible:not(.is-active) .track-num { display: none; }
+.track:hover:not(.is-active) .track-play,
+.track:focus-visible:not(.is-active) .track-play { display: grid; }
 .track.is-active .track-num { display: none; }
 .track.is-active .eq { display: flex; }
 .track-text { display: grid; gap: 2px; min-width: 0; }
@@ -2894,7 +2866,7 @@ html.hero-off .hero-logo-wrap::after { animation-play-state: paused; }
 
 /* Equaliser on the playing row: three steel bars */
 .eq { align-items: flex-end; justify-content: center; gap: 3px; height: 16px; margin: auto; width: 18px; }
-.eq i { width: 3px; height: 40%; border-radius: 2px; background: #dfe4ec; }
+.eq i { width: 3px; height: 40%; border-radius: 2px; background: var(--chrome-hi); }
 .player.is-playing .track.is-active .eq i { animation: eq 0.9s ease-in-out infinite alternate; }
 .eq i:nth-child(2) { animation-delay: -0.3s !important; }
 .eq i:nth-child(3) { animation-delay: -0.6s !important; }
