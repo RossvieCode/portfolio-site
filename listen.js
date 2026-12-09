@@ -174,6 +174,8 @@
     requestAnimationFrame(() => {
       solidQueued = false;
       if (!$('room').hidden) setSolid($('room-title').getBoundingClientRect().bottom < topbar.offsetHeight);
+      // Smoke and light ease away over the first 420px of scroll
+      if (!$('room').hidden) $('masthead').style.setProperty('--sp', Math.min(1, window.scrollY / 420).toFixed(3));
     });
   }, { passive: true });
 
