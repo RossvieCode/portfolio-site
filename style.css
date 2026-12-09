@@ -287,48 +287,6 @@ header.is-hidden {
   }
 }
 
-/* === NAV WORDMARK === italic "by" + display "OCOMPOS" + record dot */
-.logo-txt {
-  position: relative;
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.35rem;
-  color: var(--text-primary);
-  text-decoration: none;
-}
-
-.logo-by {
-  font-family: var(--font-italic);
-  font-style: italic;
-  font-weight: 500;
-  font-size: 1.05rem;
-  letter-spacing: normal;
-  text-transform: lowercase;
-  color: var(--text-secondary);
-}
-
-.logo-name {
-  display: inline-flex;
-  align-items: center;
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 1.05rem;
-  letter-spacing: -0.02em;
-  text-transform: uppercase;
-  color: var(--text-primary);
-}
-
-/* Record-light mark. Static: a pulse would claim something is live when it isn't. */
-.logo-name::after {
-  content: '';
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--signal);
-  margin-left: 0.45rem;
-  box-shadow: 0 0 8px var(--signal-glow);
-}
-
 /* Links are pill chips; the active one (scroll-spy aria-current) is a raised
    glass chip, like the URL field in a visionOS toolbar. */
 header nav {
@@ -407,9 +365,6 @@ header .hamburger,
     padding-inline: 12px;
   }
 
-  .logo-by {
-    display: none;
-  }
 
   header .lang-toggle {
     margin: 0 0.15rem 0 auto;
@@ -2244,11 +2199,6 @@ html::after {
   letter-spacing: 0.01em;
 }
 
-.logo-name {
-  font-size: 1.3rem;
-  font-weight: 900;
-  letter-spacing: 0.02em;
-}
 
 .mobile-nav a {
   font-size: 2.2rem;
@@ -2656,23 +2606,9 @@ html.hero-off .hero-logo-wrap::after { animation-play-state: paused; }
   22%, 100% { -webkit-mask-position: 0% 0; mask-position: 0% 0; }
 }
 
-/* Logo handoff: as the hero logo leaves, "by OCOMPOS" takes its place in the bar */
-@supports (animation-timeline: view()) {
-  body { timeline-scope: --hero; }
-  html:not(.gsap-ready) header .logo-txt {
-    animation: logo-handoff linear both;
-    animation-timeline: --hero;
-    animation-range: exit 25% exit 65%;
-  }
-}
-@keyframes logo-handoff {
-  from { opacity: 0; translate: 0 6px; filter: blur(3px); }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .hero-storm > i, .hero-logo-wrap::after { animation: none !important; }
   .storm-bolt, .storm-flash, .hero-logo-wrap::after { display: none; }
-  header .logo-txt { animation: none !important; }
 }
 
 /* ==========================================================================
@@ -3505,3 +3441,20 @@ main > section { overflow-x: clip; }
 
 .player-dots button.is-active { background: var(--solid); }
 .collab-name::after { background: var(--signal-bright); }
+
+/* ==========================================================================
+   NAV LOGO — the chrome logo in a dark glass pill, the same as the listening
+   room. No band behind the header: every control floats as its own pill.
+   ========================================================================== */
+header::before, header.is-floating::before { display: none; }
+.logo-pill {
+  display: inline-flex; align-items: center; flex-shrink: 0;
+  height: 44px; padding: 0 16px; border-radius: var(--radius-full);
+  background: rgba(8, 8, 10, 0.68);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  transition: border-color 0.2s ease, box-shadow 0.3s ease;
+}
+.logo-pill:hover { border-color: var(--lit-rim-hi); box-shadow: var(--lit-glow); }
+.logo-pill img { display: block; height: 22px; width: auto; filter: brightness(1.7) contrast(1.1) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6)); }
+@media (max-width: 359px) { .logo-pill { padding: 0 12px; } .logo-pill img { height: 18px; } }
