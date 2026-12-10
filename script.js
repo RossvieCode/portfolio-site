@@ -1246,12 +1246,15 @@ if (playerEl) {
   });
 
   audio.addEventListener('play', () => {
+    // Tell the 3D hero logo what is playing (it reads precomputed levels).
+    window.OcomposNow = { owner: audio, file: () => decodeURIComponent(audio.src.split('?')[0].split('/').pop()), time: () => audio.currentTime };
     playerEl.classList.add('is-playing');
     toggle.setAttribute('aria-label', tr('player.pause', 'pause'));
     if (status) status.textContent = tr('player.playing', 'playing') + ' ' + (tracks[index]?.dataset.title || '');
   });
 
   audio.addEventListener('pause', () => {
+    if (window.OcomposNow && window.OcomposNow.owner === audio) window.OcomposNow = null;
     playerEl.classList.remove('is-playing');
     toggle.setAttribute('aria-label', tr('player.play', 'play'));
     if (status) status.textContent = tr('player.paused', 'paused');
@@ -1520,6 +1523,16 @@ if (abEl) {
   };
 
   const setPlayingUI = (on) => {
+    // Tell the 3D hero logo what is playing: the side you hear, at the pair's position.
+    if (on) {
+      window.OcomposNow = {
+        owner: abEl,
+        file: () => active ? ((side === 'raw' ? active.el.dataset.before : active.el.dataset.after) || '').split('/').pop() : '',
+        time: () => (active && active.playing ? position(active) : -1)
+      };
+    } else if (window.OcomposNow && window.OcomposNow.owner === abEl) {
+      window.OcomposNow = null;
+    }
     abEl.classList.toggle('is-playing', on);
     playBtn.setAttribute('aria-label', on ? tr('player.pause', 'pause') : tr('player.play', 'play'));
   };
