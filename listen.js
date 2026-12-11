@@ -150,6 +150,10 @@
   let shuffled = false;
   let queue = [];               // track ids the listener lined up; kept on this device for next time
   const QUEUE_KEY = 'ocompos-room-queue:' + slug;
+  let mine = [];                // the listener's own order of the project (track ids), kept on this device
+  const ORDER_KEY = 'ocompos-room-order:' + slug;
+  let reordering = false;
+  let orderBefore = '';         // the order when "Reorder" was tapped: report only real changes
 
   const audio = new Audio();
   audio.preload = 'metadata';
@@ -300,6 +304,9 @@
     store.set(TOKEN_KEY, token);
     room = data;
     queue = (store.get(QUEUE_KEY) || []).filter((id) => room.tracks.some((tr) => tr.id === id));
+    mine = store.get(ORDER_KEY) || [];
+    order = [];
+    shuffled = false;
     show('room');
     renderRoom();
     setAmbient(room.project.cover_url);
@@ -339,14 +346,25 @@
     $('not-you').textContent = fill('listen.notYou', { name: room.listener.name });
     $('contact-wa').href = 'https://wa.me/250791207108?text=' + encodeURIComponent(fill('listen.wa.msg', { project: p.title }));
     $('shuffle-btn').setAttribute('aria-pressed', String(shuffled));
-    if (order.length !== n) order = room.tracks.map((_, i) => i);
+    $('reorder-label').textContent = t(reordering ? 'listen.reorder.done' : 'listen.reorder');
+    if (order.length !== n) order = baseOrder();
 
     renderTracks();
     renderPlayer();
   }
 
+  // The listener's order as track indexes: their saved order, new songs at the end.
+  function baseOrder() {
+    const known = mine.map((id) => room.tracks.findIndex((tr) => tr.id === id)).filter((i) => i >= 0);
+    const rest = room.tracks.map((_, i) => i).filter((i) => !known.includes(i));
+    return [...known, ...rest];
+  }
+  const isCustom = () => baseOrder().some((ti, pos) => ti !== pos);
+
   function renderTracks() {
     const list = $('tracklist');
+    // Rebuilt mid-reorder (language switch, refreshed links): keep the order on screen
+    if (reordering && list.children.length) mine = [...list.children].map((li) => li.dataset.id);
     list.replaceChildren();
     rows = room.tracks.map((tr, i) => {
       const li = el('li', 'track');
@@ -365,6 +383,7 @@
       main.append(idx, text);
       // A tap plays the song and opens the player, so nobody has to hunt for it.
       main.addEventListener('click', () => {
+        if (reordering) return;
         if (i !== current || audio.paused) play(i);
         openSheet();
       });
@@ -376,12 +395,117 @@
       more.append(icon('i-more'));
       more.addEventListener('click', () => openMenu(i, more));
 
-      li.append(main, more);
-      list.append(li);
+      // Drag handle, shown while reordering (arrow keys move the song too)
+      const grip = el('button', 'track-grip');
+      grip.type = 'button';
+      grip.setAttribute('aria-label', fill('listen.reorder.move', { title: tr.title }));
+      grip.append(icon('i-grip'));
+      grip.addEventListener('pointerdown', (e) => startDrag(e, li));
+      grip.addEventListener('keydown', (e) => {
+        if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+        e.preventDefault();
+        const sib = e.key === 'ArrowUp' ? li.previousElementSibling : li.nextElementSibling;
+        if (!sib) return;
+        if (e.key === 'ArrowUp') list.insertBefore(li, sib); else list.insertBefore(sib, li);
+        grip.focus();
+        renumber();
+        $('reorder-live').textContent = fill('listen.reorder.moved', { title: tr.title, n: [...list.children].indexOf(li) + 1 });
+      });
+
+      li.dataset.id = tr.id;
+      li.append(main, more, grip);
       paintSub(li, tr);
       return li;
     });
+    baseOrder().forEach((i) => list.append(rows[i]));
+    renumber();
+    list.classList.toggle('is-reordering', reordering);
     paintTrackStates();
+  }
+
+  // Row numbers follow the order on screen
+  function renumber() {
+    [...$('tracklist').children].forEach((li, pos) => {
+      li.querySelector('.track-num').textContent = String(pos + 1);
+      li.style.setProperty('--i', pos);
+    });
+  }
+
+  // ------------------------------------------------------------------------
+  // Reorder: each listener puts the songs in their own order, kept on the device.
+  // The new #1 is reported, so Ocompos sees which song people like most.
+  // ------------------------------------------------------------------------
+  function setReordering(on) {
+    if (!room) return;
+    reordering = on;
+    const list = $('tracklist');
+    list.classList.toggle('is-reordering', on);
+    $('reorder-btn').setAttribute('aria-pressed', String(on));
+    $('reorder-label').textContent = t(on ? 'listen.reorder.done' : 'listen.reorder');
+    $('reorder-hint').hidden = !on;
+    $('reorder-reset').hidden = !on;
+    if (on) { orderBefore = baseOrder().join(','); return; }
+    mine = [...list.children].map((li) => li.dataset.id);
+    store.set(ORDER_KEY, mine);
+    if (!shuffled) order = baseOrder();
+    renderPlayer();
+    if (!$('sheet-queue').hidden) renderQueue();
+    if (baseOrder().join(',') !== orderBefore) {
+      toast(t('listen.reorder.saved'));
+      api('event', { token, type: 'order', track_id: mine[0], order: mine }).catch((err) => { if (err.status === 401) sessionLost(); });
+    }
+  }
+  $('reorder-btn').addEventListener('click', () => setReordering(!reordering));
+  $('reorder-reset').addEventListener('click', () => {
+    const list = $('tracklist');
+    room.tracks.forEach((_, i) => list.append(rows[i]));
+    renumber();
+    $('reorder-live').textContent = t('listen.reorder.resetDone');
+  });
+
+  // Drag by the handle: the row follows the finger, its neighbours make room;
+  // near the top or bottom of the screen the page scrolls along.
+  let drag = null;
+  function startDrag(e, li) {
+    if (!reordering || drag) return;
+    e.preventDefault();
+    const grip = e.currentTarget;
+    try { grip.setPointerCapture(e.pointerId); } catch (err) { /* ok */ }
+    drag = { li, grip, id: e.pointerId, startY: e.clientY + scrollY, y: e.clientY, raf: 0 };
+    li.classList.add('is-dragging');
+    grip.addEventListener('pointermove', onDrag);
+    grip.addEventListener('pointerup', endDrag);
+    grip.addEventListener('pointercancel', endDrag);
+    drag.raf = requestAnimationFrame(dragFrame);
+  }
+  function onDrag(e) { if (drag && e.pointerId === drag.id) drag.y = e.clientY; }
+  function dragFrame() {
+    if (!drag) return;
+    const { li } = drag;
+    const edge = 90;
+    if (drag.y < edge) scrollBy(0, -Math.ceil((edge - drag.y) / 6));
+    else if (drag.y > innerHeight - edge) scrollBy(0, Math.ceil((drag.y - (innerHeight - edge)) / 6));
+    let dy = drag.y + scrollY - drag.startY;
+    const prev = li.previousElementSibling, next = li.nextElementSibling;
+    if (prev && dy < -prev.offsetHeight / 2) { li.parentNode.insertBefore(li, prev); drag.startY -= prev.offsetHeight; renumber(); }
+    else if (next && dy > next.offsetHeight / 2) { li.parentNode.insertBefore(next, li); drag.startY += next.offsetHeight; renumber(); }
+    dy = drag.y + scrollY - drag.startY;
+    li.style.transform = 'translateY(' + dy + 'px)';
+    drag.raf = requestAnimationFrame(dragFrame);
+  }
+  function endDrag() {
+    if (!drag) return;
+    const { li, grip } = drag;
+    cancelAnimationFrame(drag.raf);
+    grip.removeEventListener('pointermove', onDrag);
+    grip.removeEventListener('pointerup', endDrag);
+    grip.removeEventListener('pointercancel', endDrag);
+    li.classList.remove('is-dragging');
+    li.style.transform = '';
+    drag = null;
+    renumber();
+    const title = li.querySelector('.track-title').textContent;
+    $('reorder-live').textContent = fill('listen.reorder.moved', { title, n: [...li.parentNode.children].indexOf(li) + 1 });
   }
 
   // The track's own artists (features included), else the project's: like Apple Music
@@ -659,7 +783,7 @@
       }
       order = current >= 0 ? [current, ...rest] : rest;
     } else {
-      order = room.tracks.map((_, i) => i);
+      order = baseOrder();
     }
     $('shuffle-btn').setAttribute('aria-pressed', String(on));
     $('sheet-shuffle').setAttribute('aria-pressed', String(on));

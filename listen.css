@@ -165,7 +165,24 @@ html[data-lang="en"] .lang-toggle::before { transform: translateX(100%); }
   display: grid; place-items: center; align-content: center; gap: 1rem;
   min-height: 70dvh; color: var(--text-3); font-size: 0.95rem;
 }
-.loading p { animation: emblem-breathe 2.4s ease-in-out infinite; }   /* the word alone breathes while the room opens */
+.loading p { margin: 0; letter-spacing: 0.04em; animation: emblem-breathe 2.4s ease-in-out infinite; }
+/* Chrome level meter: seven bars rising and falling like a track warming up */
+.loader-bars { display: flex; align-items: flex-end; gap: 6px; height: 44px; }
+.loader-bars i {
+  width: 6px; height: 100%; border-radius: 3px;
+  background: linear-gradient(180deg, #ffffff 0%, #c9ccd2 35%, #7d828b 70%, #3c4047 100%);
+  box-shadow: 0 0 14px rgba(255, 255, 255, 0.12);
+  transform-origin: bottom; transform: scaleY(0.2);
+  animation: loader-bar 1.15s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+.loader-bars i:nth-child(1) { animation-delay: -0.95s; }
+.loader-bars i:nth-child(2) { animation-delay: -0.35s; }
+.loader-bars i:nth-child(3) { animation-delay: -0.7s; }
+.loader-bars i:nth-child(4) { animation-delay: -0.1s; }
+.loader-bars i:nth-child(5) { animation-delay: -0.55s; }
+.loader-bars i:nth-child(6) { animation-delay: -0.85s; }
+.loader-bars i:nth-child(7) { animation-delay: -0.25s; }
+@keyframes loader-bar { 0%, 100% { transform: scaleY(0.2); } 45% { transform: scaleY(1); } 70% { transform: scaleY(0.45); } }
 
 /* ==========================================================================
    GATE
@@ -387,7 +404,7 @@ html[data-lang="en"] .lang-toggle::before { transform: translateX(100%); }
 [data-state="playing"] .pp-pause { opacity: 1; transform: none; }
 
 /* --- Track list: artwork, title, artist, ••• --- */
-.tracklist { list-style: none; margin: 30px 0 0; padding: 0; border-top: 1px solid var(--line-strong); }
+.tracklist { list-style: none; margin: 10px 0 0; padding: 0; border-top: 1px solid var(--line-strong); }
 .track { position: relative; display: grid; grid-template-columns: 1fr auto; align-items: center; }
 .track::before, .track::after { /* hairline under the text; becomes the progress bar on the current track */
   content: ''; position: absolute; left: 44px; right: 0; bottom: 0; height: 1px; background: var(--line-strong);
@@ -837,7 +854,9 @@ html[data-lang="en"] .lang-toggle::before { transform: translateX(100%); }
    REDUCED MOTION: keep the state changes, drop the travel
    ========================================================================== */
 @media (prefers-reduced-motion: reduce) {
-  .loading p { animation: none; }
+  .loading p, .loader-bars i { animation: none; }
+  .loader-bars i:nth-child(odd) { transform: scaleY(0.55); }
+  .loader-bars i:nth-child(even) { transform: scaleY(0.85); }
   .sheet, .dock, .toast, .sheet-art, .lang-toggle::before, .menu, .topbar { transition-duration: 0.01s; }
   .masthead-title, .dock-art, .aurora i { animation: none !important; }
   .room.is-arriving .aurora, .room.is-arriving .head > * { animation: none; }
@@ -1163,3 +1182,39 @@ button.stamp::before { content: ''; position: absolute; inset: -10px -6px; }
    The language switch drops its own blur once the bar behind it is frosted. */
 .sheet-ambient.is-soft { inset: -6%; filter: blur(22px) saturate(1.5); }
 .topbar.is-solid .lang-toggle { -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* ==========================================================================
+   REORDER — each listener drags the songs into their own order
+   ========================================================================== */
+.list-tools { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 26px; min-height: 40px; }
+.reorder-hint { margin: 0 auto 0 0; font-size: 0.84rem; color: var(--text-3); }
+.list-btn {
+  display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 15px;
+  border-radius: 999px; border: 1px solid var(--line-strong); color: var(--text-2);
+  font-size: 0.86rem; font-weight: 550; transition: background-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+}
+.list-btn .icon { width: 16px; height: 16px; }
+.list-btn:hover { color: var(--text); background: rgba(255, 255, 255, 0.06); }
+.list-btn:active { transform: scale(0.96); }
+.list-btn[aria-pressed="true"] { background: var(--text); border-color: var(--text); color: var(--ground); }
+#reorder-reset { border-color: transparent; }
+.track-grip {
+  display: none; place-items: center; width: 48px; height: 48px; border-radius: 50%;
+  color: var(--text-2); touch-action: none; cursor: grab;
+}
+.track-grip .icon { width: 20px; height: 20px; }
+.tracklist.is-reordering .track-grip { display: grid; }
+.tracklist.is-reordering .track-more { display: none; }
+.tracklist.is-reordering .track-main { cursor: default; }
+.tracklist.is-reordering .track { -webkit-user-select: none; user-select: none; }
+.track.is-dragging {
+  z-index: 5; border-radius: 14px; background: rgb(26, 26, 31);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+.track.is-dragging::before, .track.is-dragging::after { display: none; }
+.track.is-dragging .track-grip { cursor: grabbing; color: var(--text); }
+/* Small phones: the hint takes its own line under the buttons */
+@media (max-width: 400px) {
+  .list-tools { flex-wrap: wrap; row-gap: 6px; }
+  .reorder-hint { order: 1; flex-basis: 100%; margin: 0; text-align: right; }
+}

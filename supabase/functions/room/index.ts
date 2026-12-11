@@ -5,7 +5,7 @@
 //   check    { slug, password }                      → { ok }
 //   enter    { slug, password, name, device_id, owner_jwt? } → room payload
 //   resume   { slug, token, owner_jwt? }             → room payload (fresh audio URLs)
-//   event    { token, type: play|save|unsave|download|queue, track_id } → { ok, url? }
+//   event    { token, type: play|save|unsave|download|queue|order, track_id, order? } → { ok, url? }
 //   comments { token }                               → { comments }
 //   comment  { token, track_id, body, at_seconds? }  → { comment }
 //   site     { room_device, type: visit|play|book, label? } → { ok }  (landing page, invited listeners only)
@@ -268,7 +268,7 @@ async function resume(body: Record<string, unknown>) {
 async function event(body: Record<string, unknown>) {
   const { listener, project } = await getSession(body.token);
   const type = str(body.type, 20);
-  if (!['play', 'save', 'unsave', 'download', 'queue'].includes(type)) throw new HttpError(400, 'type');
+  if (!['play', 'save', 'unsave', 'download', 'queue', 'order'].includes(type)) throw new HttpError(400, 'type');
   const track = await trackOf(project, body.track_id);
   const log = () => listener.is_owner
     ? Promise.resolve()
@@ -302,6 +302,17 @@ async function event(body: Record<string, unknown>) {
     // Lined up in their own queue: a sign of what they want to hear.
     await log();
     notify(`➕ <b>${esc(listener.name)}</b> added <b>${esc(track.title)}</b> to their queue\n${where}`);
+    return { ok: true };
+  }
+
+  if (type === 'order') {
+    // The listener put the songs in their own order: track_id is their new #1.
+    await log();
+    const { data: all } = await db.from('tracks').select('id, title').eq('project_id', project.id);
+    const titleById = new Map((all ?? []).map((t) => [t.id, t.title]));
+    const ids = Array.isArray(body.order) ? body.order.filter((x): x is string => typeof x === 'string' && titleById.has(x)).slice(0, 3) : [track.id];
+    const top = ids.map((id, n) => `${n + 1}. ${esc(titleById.get(id) ?? '')}`).join('\n');
+    notify(`🔀 <b>${esc(listener.name)}</b> put the songs in their own order\n${top}\n${where}`);
     return { ok: true };
   }
 

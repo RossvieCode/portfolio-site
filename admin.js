@@ -532,6 +532,10 @@ async function insightsView(id) {
   const plays = ev.filter((e) => e.type === 'play');
   const downloads = ev.filter((e) => e.type === 'download');
   const queued = ev.filter((e) => e.type === 'queue');   // songs listeners lined up to hear again
+  // Each listener's latest own order: the song they put first
+  const firstBy = new Map();
+  ev.filter((e) => e.type === 'order').forEach((e) => { if (!firstBy.has(e.listener_id)) firstBy.set(e.listener_id, e.track_id); });
+  const firsts = [...firstBy.values()];
 
   // Plays per day over the last two weeks, oldest first
   const DAYS = 14;
@@ -571,6 +575,7 @@ async function insightsView(id) {
           h('span', { class: 'sub-strong' }, plural(count(plays, (e) => e.track_id === t.id), 'play')),
           h('span', null, plural(count(sv, (s) => s.track_id === t.id), 'save')),
           h('span', null, count(queued, (e) => e.track_id === t.id) + ' queued'),
+          h('span', null, firsts.filter((id) => id === t.id).length + '× #1'),
           h('span', null, plural(count(cm, (c) => c.track_id === t.id && !c.is_admin), 'comment')),
           p.downloads_enabled || downloads.length ? h('span', null, plural(count(downloads, (e) => e.track_id === t.id), 'download')) : null)),
       h('span', { class: 'right' }, fmtTime(t.duration_s)),
@@ -608,7 +613,7 @@ async function insightsView(id) {
   };
 
   // --- tab: activity ---
-  const verbs = { open: ['open', 'opened the project'], play: ['play', 'listened to'], save: ['save', 'saved'], unsave: ['unsave', 'unsaved'], download: ['download', 'downloaded'], queue: ['queue', 'added to their queue:'] };
+  const verbs = { open: ['open', 'opened the project'], play: ['play', 'listened to'], save: ['save', 'saved'], unsave: ['unsave', 'unsaved'], download: ['download', 'downloaded'], queue: ['queue', 'added to their queue:'], order: ['order', 'reordered the songs, #1:'] };
   const activityTab = () => {
     const items = ev.slice(0, 150);
     if (!items.length) return h('p', { class: 'empty' }, 'No activity yet.');
