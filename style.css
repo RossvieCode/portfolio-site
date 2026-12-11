@@ -3312,9 +3312,12 @@ html.hero-off .hero-logo-wrap::after { animation-play-state: paused; }
 .player-bar .now-cover { display: none; }
 .player-bar .player-info { width: 100%; text-align: center; }
 .now-title {
-  font: 800 clamp(1.55rem, 5.6vw, 1.95rem)/1.1 var(--font-display);
-  letter-spacing: 0.03em;
+  font: 700 clamp(1.2rem, 4.4vw, 1.45rem)/1.15 var(--font-display);
+  letter-spacing: 0.04em;
 }
+/* No dash between artist and song: both white, a space between */
+.now-artist { color: var(--text-primary); }
+.now-song { color: var(--text-primary); }
 .now-meta { margin-top: 0.35rem; }
 
 .player-bar .seek-row {

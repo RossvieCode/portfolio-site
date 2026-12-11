@@ -1041,7 +1041,13 @@ if (playerEl) {
     index = i;
     const btn = tracks[i];
     audio.src = btn.dataset.audio;
-    titleEl.textContent = btn.dataset.title || '';
+    // "CARTY — VIDA" shown without the dash: the artist quiet, the song in front
+    const [who, song] = (btn.dataset.title || '').split(' — ');
+    if (song) {
+      const a = document.createElement('span'); a.className = 'now-artist'; a.textContent = who;
+      const s = document.createElement('span'); s.className = 'now-song'; s.textContent = song;
+      titleEl.replaceChildren(a, ' ', s);
+    } else titleEl.textContent = who || '';
     metaEl.textContent = metaFor(btn);
     tracks.forEach((t, j) => {
       t.classList.toggle('is-active', j === i);
