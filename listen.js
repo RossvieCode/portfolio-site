@@ -362,6 +362,7 @@
 
   function renderTracks() {
     const list = $('tracklist');
+    if (drag) endDrag();
     // Rebuilt mid-reorder (language switch, refreshed links): keep the order on screen
     if (reordering && list.children.length) mine = [...list.children].map((li) => li.dataset.id);
     list.replaceChildren();
@@ -436,6 +437,7 @@
   // ------------------------------------------------------------------------
   function setReordering(on) {
     if (!room) return;
+    if (!on && drag) endDrag();
     reordering = on;
     const list = $('tracklist');
     list.classList.toggle('is-reordering', on);
@@ -471,12 +473,15 @@
     try { grip.setPointerCapture(e.pointerId); } catch (err) { /* ok */ }
     drag = { li, grip, id: e.pointerId, startY: e.clientY + scrollY, y: e.clientY, raf: 0 };
     li.classList.add('is-dragging');
-    grip.addEventListener('pointermove', onDrag);
-    grip.addEventListener('pointerup', endDrag);
-    grip.addEventListener('pointercancel', endDrag);
+    // On the window, not the handle: Safari can drop the pointer capture mid-drag,
+    // and the finger lifting must still end the drag wherever it is.
+    addEventListener('pointermove', onDrag);
+    addEventListener('pointerup', onDragEnd);
+    addEventListener('pointercancel', onDragEnd);
     drag.raf = requestAnimationFrame(dragFrame);
   }
   function onDrag(e) { if (drag && e.pointerId === drag.id) drag.y = e.clientY; }
+  function onDragEnd(e) { if (drag && e.pointerId === drag.id) endDrag(); }
   function dragFrame() {
     if (!drag) return;
     const { li } = drag;
@@ -485,7 +490,7 @@
     else if (drag.y > innerHeight - edge) scrollBy(0, Math.ceil((drag.y - (innerHeight - edge)) / 6));
     let dy = drag.y + scrollY - drag.startY;
     const prev = li.previousElementSibling, next = li.nextElementSibling;
-    if (prev && dy < -prev.offsetHeight / 2) { li.parentNode.insertBefore(li, prev); drag.startY -= prev.offsetHeight; renumber(); }
+    if (prev && dy < -prev.offsetHeight / 2) { li.parentNode.insertBefore(prev, li.nextSibling); drag.startY -= prev.offsetHeight; renumber(); }
     else if (next && dy > next.offsetHeight / 2) { li.parentNode.insertBefore(next, li); drag.startY += next.offsetHeight; renumber(); }
     dy = drag.y + scrollY - drag.startY;
     li.style.transform = 'translateY(' + dy + 'px)';
@@ -495,9 +500,10 @@
     if (!drag) return;
     const { li, grip } = drag;
     cancelAnimationFrame(drag.raf);
-    grip.removeEventListener('pointermove', onDrag);
-    grip.removeEventListener('pointerup', endDrag);
-    grip.removeEventListener('pointercancel', endDrag);
+    removeEventListener('pointermove', onDrag);
+    removeEventListener('pointerup', onDragEnd);
+    removeEventListener('pointercancel', onDragEnd);
+    try { grip.releasePointerCapture(drag.id); } catch (err) { /* ok */ }
     li.classList.remove('is-dragging');
     li.style.transform = '';
     drag = null;
