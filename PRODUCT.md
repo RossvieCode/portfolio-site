@@ -21,7 +21,7 @@ The site belongs to Ocompos (byocompos), a recording, mixing and mastering engin
 
 ## Positioning
 
-**Proven credits.** Ocompos has already worked on released records by artists in the scene: Carty, Slime Sandro, Lil Kee, GGORDO, Tetsuya, YBS2SLIMEY, NHT, Dinho, KBL. The proof is the sound itself. Real tracks can be played in place, and real before/after clips show what the mix and master changed. A competing engineer can't truthfully claim these credits or play these comparisons.
+**Proven credits.** Ocompos has already worked on released records by artists in the scene: Carty, Slime Sandro, Lil Kee, GGORDO, Tetsuya, YBS2SLLIMEYY, NHT, Dinho, KBL. The proof is the sound itself. Real tracks can be played in place, and real before/after clips show what the mix and master changed. A competing engineer can't truthfully claim these credits or play these comparisons.
 
 ## Operating Context
 
@@ -51,7 +51,7 @@ The site belongs to Ocompos (byocompos), a recording, mixing and mastering engin
 
 ## Evidence on Hand
 
-- Playable previews in `resource/audio/`: Carty "Bamboula", Slime Sandro x Lil Kee x GGORDO "Attentat", Carty "Bastos", Tetsuya "Ndolo", YBS "Range Rover".
+- Playable previews in `resource/audio/`: Carty "Bamboula", Slime Sandro, Lil Kee & GGORDO "Attentat", Carty "Bastos", Tetsuya "Ndolo", YBS2SLLIMEYY "Range Rover".
 - Before/after pair: Carty "Bastos", raw against final, as 30-second clips.
 - Cover art in `resource/covers/` for the playlist tracks, and the YouTube channel's playlist.
 - Collaborator names listed above.
