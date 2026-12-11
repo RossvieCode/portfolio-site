@@ -1223,7 +1223,10 @@ button.stamp::before { content: ''; position: absolute; inset: -10px -6px; }
   /* the blurred light shafts stay still on phones: a moving blur is the costliest layer */
   .stage .shaft { animation: none; }
   .topbar.is-solid { background: rgba(10, 10, 12, 0.94); -webkit-backdrop-filter: none; backdrop-filter: none; }
-  .brand, .lang-toggle { background: rgba(14, 14, 17, 0.9); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .brand { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }   /* the logo floats, no plate behind it */
+  .lang-toggle { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }   /* no plate behind FR / EN either */
   /* the mini player sits over the scrolling list: re-blurring it every frame stuttered the scroll */
   .dock { background: rgba(28, 28, 33, 0.97); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
+/* The FR / EN switch floats like the logo: no dark plate, just its outline and the white thumb */
+.lang-toggle { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
