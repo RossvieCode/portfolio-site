@@ -893,12 +893,21 @@
   }
 
   let sheetHistory = false;     // our history entry is on top while the sheet is open
+  let pendingBack = false;      // we called history.back(); its popstate has not arrived yet
+  let backTimer;
+  let lockY = 0;                // where the list was when the player opened
+  // The page keeps its place in the list: the browser must not jump the scroll when our entry comes and goes.
+  try { history.scrollRestoration = 'manual'; } catch (e) { /* ok */ }
+  const pushSheetEntry = () => { try { history.pushState({ sheet: 1 }, ''); sheetHistory = true; } catch (e) { /* ok */ } };
   function openSheet() {
     if (current < 0) return;
     if (!sheet.hidden && sheet.classList.contains('is-open')) return;
-    if (!sheetHistory) { try { history.pushState({ sheet: 1 }, ''); sheetHistory = true; } catch (e) { /* ok */ } }
+    // Reopened before the last close's history.back() landed (iPhone is slow here): that late
+    // popstate must not shut this new sheet; the entry is pushed again once it lands.
+    if (!sheetHistory && !pendingBack) pushSheetEntry();
     clearTimeout(sheetTimer);
     sheet.hidden = false;
+    if (!document.body.classList.contains('is-locked')) lockY = scrollY;
     document.body.classList.add('is-locked');
     setBackgroundInert(true);
     void sheet.offsetWidth;
@@ -909,15 +918,28 @@
 
   function closeSheet(instant, fromHistory) {
     if (sheet.hidden) return;
-    if (sheetHistory && !fromHistory) { sheetHistory = false; try { history.back(); } catch (e) { /* ok */ } }
+    if (sheetHistory && !fromHistory) {
+      sheetHistory = false; pendingBack = true;
+      clearTimeout(backTimer); backTimer = setTimeout(() => { pendingBack = false; }, 1500);
+      try { history.back(); } catch (e) { pendingBack = false; }
+    }
     if (fromHistory) sheetHistory = false;
     sheet.classList.remove('is-open');
     document.body.classList.remove('is-locked');
     setBackgroundInert(false);
+    // Back on the list exactly where the listener left it (iPhone can drop the place while the page is locked).
+    if (Math.abs(scrollY - lockY) > 2) scrollTo(0, lockY);
     clearTimeout(sheetTimer);
     sheetTimer = setTimeout(() => { sheet.hidden = true; setListMode(false); }, instant || reduced.matches ? 0 : 560);
   }
-  addEventListener('popstate', () => { if (sheetHistory) closeSheet(false, true); });
+  addEventListener('popstate', () => {
+    if (pendingBack) {          // the back we asked for: only restore our entry if the sheet was reopened meanwhile
+      pendingBack = false; clearTimeout(backTimer);
+      if (!sheet.hidden && sheet.classList.contains('is-open')) pushSheetEntry();
+      return;
+    }
+    if (sheetHistory) closeSheet(false, true);   // the phone's back gesture: close the player, stay on the page
+  });
 
   $('dock-open').addEventListener('click', openSheet);
   $('sheet-close').addEventListener('click', () => { closeSheet(); $('dock-open').focus({ preventScroll: true }); });
