@@ -260,7 +260,7 @@
       'chain.master.h': 'Master',
       'chain.master.p': 'Puissant sur toutes les enceintes',
       'chain.release.h': 'Sortie',
-      'chain.release.p': 'Toutes les plateformes',
+      'chain.release.p': 'Sur toutes les plateformes',
 
       'collab.title': 'ils m’ont fait <span class="purple-italic">confiance.</span>',
 
