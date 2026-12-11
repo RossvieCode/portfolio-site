@@ -384,11 +384,14 @@
     paintTrackStates();
   }
 
+  // The track's own artists (features included), else the project's: like Apple Music
+  const artistOf = (tr) => (tr && tr.artist) || room.project.artist || 'Ocompos';
+
   // Artist · duration · ♥ · queued
   function paintSub(li, tr) {
     const sub = li.querySelector('.track-sub');
     sub.replaceChildren();
-    const bits = [room.project.artist, tr.duration_s ? fmtTime(tr.duration_s) : ''].filter(Boolean);
+    const bits = [artistOf(tr), tr.duration_s ? fmtTime(tr.duration_s) : ''].filter(Boolean);
     sub.append(el('span', null, bits.join(' · ')));
     if (tr.saved) {
       const h = icon('i-heart', 'icon saved');
@@ -420,7 +423,7 @@
     menuFor = i;
     menuReturn = from;
     $('menu-title').textContent = tr.title;
-    $('menu-sub').textContent = [room.project.artist, room.project.title].filter(Boolean).join(' · ');
+    $('menu-sub').textContent = [artistOf(tr), room.project.title].filter(Boolean).join(' · ');
     const art = $('menu-art');
     art.replaceChildren();
     if (room.project.cover_url) art.append(coverImg(room.project.cover_url));
@@ -714,7 +717,7 @@
     }
     if (tr) {
       $('dock-title').textContent = tr.title;
-      $('dock-sub').textContent = room.project.artist || room.project.title;
+      $('dock-sub').textContent = artistOf(tr);
       const art = $('dock-art');
       if (room.project.cover_url && !art.firstChild) art.append(coverImg(room.project.cover_url));
     }
@@ -728,7 +731,7 @@
     setPlayState($('play-btn'), on);
     if (tr) {
       $('sheet-title').textContent = tr.title;
-      $('sheet-artist').textContent = room.project.artist || 'Ocompos';
+      $('sheet-artist').textContent = artistOf(tr);
       const art = $('sheet-art');
       if (room.project.cover_url && !art.querySelector('img')) art.prepend(coverImg(room.project.cover_url));
       paintHeart($('sheet-save'), tr);
@@ -809,7 +812,7 @@
     const art = room.project.cover_url ? [{ src: room.project.cover_url, sizes: '1200x1200' }] : [];
     try {
       navigator.mediaSession.metadata = new MediaMetadata({
-        title: tr.title, artist: room.project.artist || 'Ocompos', album: room.project.title, artwork: art,
+        title: tr.title, artist: artistOf(tr), album: room.project.title, artwork: art,
       });
     } catch (e) { /* lock-screen info is a nicety, never a blocker */ }
     const set = (a, fn) => { try { navigator.mediaSession.setActionHandler(a, fn); } catch (e) { /* unsupported */ } };
@@ -845,7 +848,7 @@
     const art = el('span', 'q-art');
     if (room.project.cover_url) art.append(coverImg(room.project.cover_url));
     const txt = el('span', 'q-text');
-    txt.append(el('span', 'q-title', tr.title), el('span', 'q-sub', tr.duration_s ? fmtTime(tr.duration_s) : ''));
+    txt.append(el('span', 'q-title', tr.title), el('span', 'q-sub', [artistOf(tr), tr.duration_s ? fmtTime(tr.duration_s) : ''].filter(Boolean).join(' · ')));
     main.append(art, txt);
     main.addEventListener('click', () => play(i));
     li.append(main);

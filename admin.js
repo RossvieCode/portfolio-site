@@ -430,9 +430,18 @@ async function editView(id) {
       tr.title = v;
       toast('Title saved');
     });
+    // Artists for this track, Apple Music style ("Carty, Sandro & Lean"); empty = the project's artist
+    const artistIn = h('input', { class: 'input input--artist', value: tr.artist || '', maxLength: 200, placeholder: 'Artists (e.g. Carty, Lean)', 'aria-label': 'Track artists' });
+    artistIn.addEventListener('change', async () => {
+      const v = artistIn.value.trim() || null;
+      const { error: err } = await sb.from('tracks').update({ artist: v }).eq('id', tr.id);
+      if (err) return fail(err);
+      tr.artist = v;
+      toast('Artists saved');
+    });
     return h('li', { class: 'edit-track' },
       h('span', { class: 'num' }, i + 1),
-      input,
+      h('span', { class: 'edit-track-fields' }, input, artistIn),
       h('span', { class: 'tools' },
         h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Move up', disabled: i === 0, onclick: () => move(i, -1) }, '↑'),
         h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Move down', disabled: i === tracks.length - 1, onclick: () => move(i, 1) }, '↓'),

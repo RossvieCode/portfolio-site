@@ -431,7 +431,7 @@ html[data-lang="en"] .lang-toggle::before { transform: translateX(100%); }
 .track.is-current .track-title { font-weight: 650; color: #fff; }
 .track-sub {
   display: flex; gap: 8px; align-items: center; min-width: 0;
-  color: var(--text-3); font-size: 0.88rem; font-variant-numeric: tabular-nums; white-space: nowrap;
+  color: var(--text-3); font-size: 0.88rem; white-space: nowrap;
 }
 .track-sub > span { overflow: hidden; text-overflow: ellipsis; }
 .track-sub .note { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
@@ -1144,7 +1144,7 @@ button.stamp::before { content: ''; position: absolute; inset: -10px -6px; }
 .q-text { min-width: 0; display: flex; flex-direction: column; }
 .q-title { font-size: 1rem; font-weight: 550; color: var(--text); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .q-item.is-current .q-title { font-weight: 700; }
-.q-sub { font-size: 0.8rem; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.q-sub { font-size: 0.8rem; color: var(--text-3); }   /* proportional: tabular figures spread the comma in "Carty, Sandro & Lean" */
 .q-act {
   flex-shrink: 0; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
   color: var(--text-2); transition: color 0.2s ease, background-color 0.2s ease, transform 0.2s var(--ease-out);

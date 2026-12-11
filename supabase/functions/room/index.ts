@@ -140,7 +140,7 @@ async function trackOf(project: Project, trackIdIn: unknown) {
 // --------------------------------------------------------------------------
 async function roomPayload(project: Project, listener: Listener, token: string) {
   const [{ data: tracks }, { data: saves }, comments] = await Promise.all([
-    db.from('tracks').select('id, title, duration_s, audio_path').eq('project_id', project.id).order('position').order('created_at'),
+    db.from('tracks').select('id, title, artist, duration_s, audio_path').eq('project_id', project.id).order('position').order('created_at'),
     db.from('saves').select('track_id').eq('listener_id', listener.id),
     listComments(project.id, listener.id),
   ]);
@@ -172,6 +172,7 @@ async function roomPayload(project: Project, listener: Listener, token: string) 
     tracks: (tracks ?? []).map((t) => ({
       id: t.id,
       title: t.title,
+      artist: t.artist ?? null,
       duration_s: t.duration_s,
       url: urlByPath.get(t.audio_path) ?? null,
       saved: saved.has(t.id),

@@ -398,7 +398,7 @@
     } catch (e) { /* old browser */ }
     const saved = read();
     if (saved && STRINGS[saved]) return saved;
-    // <html data-i18n-default="fr">: the page's own first language (listen.html).
+    // <html data-i18n-default="en">: the page's own first language (English on every page).
     const pageDefault = document.documentElement.dataset.i18nDefault;
     if (pageDefault && STRINGS[pageDefault]) return pageDefault;
     const nav = (navigator.languages && navigator.languages[0]) || navigator.language || 'en';
