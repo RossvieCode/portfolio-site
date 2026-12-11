@@ -265,8 +265,8 @@
       'collab.title': 'ils m’ont fait <span class="purple-italic">confiance.</span>',
 
       'about.title': 'qui suis-je ?',
-      'about.body': 'Je suis Ocompos, ingénieur du son indépendant, animé par l’art du son. Je travaille tous les genres, en façonnant les fréquences, les textures et la dynamique pour donner vie à chaque morceau.',
-      'about.tag': 'Chaque son a une histoire.',
+      'about.body': 'Je suis Ocompos, ingénieur du son indépendant, animé par l’art et la précision sonore. J’explore tous les univers musicaux en sculptant les fréquences, les textures et les dynamiques pour donner à chaque morceau sa propre identité.',
+      'about.tag': 'Chaque son raconte une histoire.',
 
       'contact.title': 'prêt à finaliser ton son ?',
       'contact.lead': 'Parle-moi de ton projet. Enregistrement, mix ou mastering : tout commence par un message.',
