@@ -5,7 +5,7 @@
 //   check    { slug, password }                      → { ok }
 //   enter    { slug, password, name, device_id, owner_jwt? } → room payload
 //   resume   { slug, token, owner_jwt? }             → room payload (fresh audio URLs)
-//   event    { token, type: play|save|unsave|download, track_id } → { ok, url? }
+//   event    { token, type: play|save|unsave|download|queue, track_id } → { ok, url? }
 //   comments { token }                               → { comments }
 //   comment  { token, track_id, body, at_seconds? }  → { comment }
 //   site     { room_device, type: visit|play|book, label? } → { ok }  (landing page, invited listeners only)
@@ -267,7 +267,7 @@ async function resume(body: Record<string, unknown>) {
 async function event(body: Record<string, unknown>) {
   const { listener, project } = await getSession(body.token);
   const type = str(body.type, 20);
-  if (!['play', 'save', 'unsave', 'download'].includes(type)) throw new HttpError(400, 'type');
+  if (!['play', 'save', 'unsave', 'download', 'queue'].includes(type)) throw new HttpError(400, 'type');
   const track = await trackOf(project, body.track_id);
   const log = () => listener.is_owner
     ? Promise.resolve()
@@ -294,6 +294,13 @@ async function event(body: Record<string, unknown>) {
     await db.from('saves').upsert({ listener_id: listener.id, track_id: track.id, project_id: project.id }, { onConflict: 'listener_id,track_id' });
     await log();
     notify(`♡ <b>${esc(listener.name)}</b> saved <b>${esc(track.title)}</b>\n${where}`);
+    return { ok: true };
+  }
+
+  if (type === 'queue') {
+    // Lined up in their own queue: a sign of what they want to hear.
+    await log();
+    notify(`➕ <b>${esc(listener.name)}</b> added <b>${esc(track.title)}</b> to their queue\n${where}`);
     return { ok: true };
   }
 

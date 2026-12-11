@@ -522,6 +522,7 @@ async function insightsView(id) {
   const count = (list, pred) => list.reduce((n, x) => n + (pred(x) ? 1 : 0), 0);
   const plays = ev.filter((e) => e.type === 'play');
   const downloads = ev.filter((e) => e.type === 'download');
+  const queued = ev.filter((e) => e.type === 'queue');   // songs listeners lined up to hear again
 
   // Plays per day over the last two weeks, oldest first
   const DAYS = 14;
@@ -541,7 +542,7 @@ async function insightsView(id) {
       h('em', null, week ? week + ' in the last 7 days' : 'None in the last 7 days'),
       h('div', { class: 'spark', role: 'img', 'aria-label': 'Plays per day, last 14 days: ' + perDay.join(', ') },
         perDay.map((n) => h('i', { class: n ? 'on' : null, style: 'height:' + Math.max(8, Math.round((n / dayMax) * 100)) + '%' })))),
-    [['Listeners', people.length], ['Comments', count(cm, (c) => !c.is_admin)], ['Saves', sv.length], ['Downloads', downloads.length]]
+    [['Listeners', people.length], ['Queued', queued.length], ['Saves', sv.length], ['Downloads', downloads.length]]
       .map(([label, n]) => h('div', { class: 'stat' }, h('span', null, label), h('strong', null, n))));
   const meter = (n, max) => h('span', { class: 'meter', 'aria-hidden': 'true' }, h('i', { style: 'width:' + (max ? Math.round((n / max) * 100) : 0) + '%' }));
   const plural = (n, one) => n + ' ' + one + (n === 1 ? '' : 's');
@@ -560,6 +561,7 @@ async function insightsView(id) {
         h('div', { class: 'sub' },
           h('span', { class: 'sub-strong' }, plural(count(plays, (e) => e.track_id === t.id), 'play')),
           h('span', null, plural(count(sv, (s) => s.track_id === t.id), 'save')),
+          h('span', null, count(queued, (e) => e.track_id === t.id) + ' queued'),
           h('span', null, plural(count(cm, (c) => c.track_id === t.id && !c.is_admin), 'comment')),
           p.downloads_enabled || downloads.length ? h('span', null, plural(count(downloads, (e) => e.track_id === t.id), 'download')) : null)),
       h('span', { class: 'right' }, fmtTime(t.duration_s)),
@@ -597,7 +599,7 @@ async function insightsView(id) {
   };
 
   // --- tab: activity ---
-  const verbs = { open: ['open', 'opened the project'], play: ['play', 'listened to'], save: ['save', 'saved'], unsave: ['unsave', 'unsaved'], download: ['download', 'downloaded'] };
+  const verbs = { open: ['open', 'opened the project'], play: ['play', 'listened to'], save: ['save', 'saved'], unsave: ['unsave', 'unsaved'], download: ['download', 'downloaded'], queue: ['queue', 'added to their queue:'] };
   const activityTab = () => {
     const items = ev.slice(0, 150);
     if (!items.length) return h('p', { class: 'empty' }, 'No activity yet.');

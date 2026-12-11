@@ -803,6 +803,7 @@ if (playerEl) {
   const seek = playerEl.querySelector('.seek');
   const tCur = playerEl.querySelector('.t-cur');
   const tDur = playerEl.querySelector('.t-dur');
+  const waveEl = playerEl.querySelector('.pwave');
   const status = playerEl.querySelector('[data-player-status]');
   const tracks = Array.from(playerEl.querySelectorAll('.track'));
   const playlistEl = playerEl.querySelector('.playlist');
@@ -956,7 +957,53 @@ if (playerEl) {
       seek.style.setProperty('--progress', pct);
     }
     tCur.textContent = formatTime(t);
+    paintWave(d > 0 ? t / d : 0);
   };
+
+  // ---- Waveform progress ----
+  // Bar heights are the track's real loudness (resource/audio/waves.json, 64 bars);
+  // played bars are chrome, the rest dim. While playing, the bars around the
+  // playhead swell with the music's live level, read from the same file.
+  const W_BARS = 64, B36 = '0123456789abcdefghijklmnopqrstuvwxyz';
+  let waves = null, wave = null, wPlayed = -1, wLvl = 0, wRaf = 0;
+  const wBars = [];
+  if (waveEl) {
+    for (let i = 0; i < W_BARS; i++) { const b = document.createElement('i'); waveEl.appendChild(b); wBars.push(b); }
+    fetch('resource/audio/waves.json').then((r) => (r.ok ? r.json() : null)).then((j) => { waves = j; setWave(); }).catch(() => { });
+  }
+  const fileOf = () => decodeURIComponent((audio.getAttribute('src') || '').split('?')[0].split('/').pop());
+  function setWave() {
+    if (!waveEl) return;
+    wave = waves && waves.tracks[fileOf()];
+    wBars.forEach((b, i) => {
+      const h = wave ? Math.max(0.12, Math.pow(B36.indexOf(wave.peaks[i]) / waves.scale, 1.8)) : 0.18 + 0.2 * Math.abs(Math.sin(i * 1.7));
+      b.style.setProperty('--h', h.toFixed(3));
+      b.style.setProperty('--k', '0');
+    });
+    const played = wPlayed; wPlayed = -1; paintWave(Math.max(0, played) / W_BARS);
+  }
+  function paintWave(ratio) {
+    if (!waveEl) return;
+    const n = Math.round(ratio * W_BARS);
+    if (n === wPlayed) return;
+    wBars.forEach((b, i) => b.classList.toggle('is-played', i < n));
+    wPlayed = n;
+  }
+  function waveFrame() {
+    wRaf = 0;
+    if (audio.paused) { wBars.forEach((b) => b.style.setProperty('--k', '0')); return; }
+    const d = audio.duration, t = audio.currentTime;
+    let lvl = 0;
+    if (wave && waves) { const c = wave.env[Math.floor(t * waves.fps)]; lvl = c ? B36.indexOf(c) / waves.scale : 0; }
+    wLvl += (lvl - wLvl) * (lvl > wLvl ? 0.6 : 0.15);          // quick to rise, slow to fall
+    const head = d > 0 ? (t / d) * W_BARS : 0;
+    for (let i = 0; i < W_BARS; i++) {
+      const near = Math.exp(-Math.abs(i - head) / 3.2);       // strongest at the playhead
+      wBars[i].style.setProperty('--k', (wLvl * near).toFixed(3));
+    }
+    wRaf = requestAnimationFrame(waveFrame);
+  }
+  const waveGo = () => { if (!wRaf && waveEl && !reduceMotion) wRaf = requestAnimationFrame(waveFrame); };
 
   const markUnavailable = (btn) => {
     if (btn.classList.contains('is-unavailable')) return;
@@ -1004,6 +1051,8 @@ if (playerEl) {
       else t.removeAttribute('aria-current');
     });
     seek.value = 0;
+    wPlayed = 0;
+    setWave();
     setProgress(0, 0);
     tDur.textContent = formatTime(parseFloat(btn.dataset.duration));
     toggle.disabled = false;
@@ -1247,6 +1296,7 @@ if (playerEl) {
 
   audio.addEventListener('play', () => {
     playerEl.classList.add('is-playing');
+    waveGo();
     toggle.setAttribute('aria-label', tr('player.pause', 'pause'));
     if (status) status.textContent = tr('player.playing', 'playing') + ' ' + (tracks[index]?.dataset.title || '');
   });

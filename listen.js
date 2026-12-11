@@ -149,6 +149,8 @@
   let rows = [];                // <li> per track, for state updates without a rebuild
   let order = [];               // play order: 0..n-1, or shuffled
   let shuffled = false;
+  let queue = [];               // track ids the listener lined up; kept on this device for next time
+  const QUEUE_KEY = 'ocompos-room-queue:' + slug;
 
   const audio = new Audio();
   audio.preload = 'metadata';
@@ -301,6 +303,7 @@
     room = data;
     if (commentsFor && !room.tracks.some((tr) => tr.id === commentsFor)) commentsFor = null;
     if (!commentsFor && room.tracks[0]) commentsFor = room.tracks[0].id;
+    queue = (store.get(QUEUE_KEY) || []).filter((id) => room.tracks.some((tr) => tr.id === id));
     show('room');
     renderRoom();
     setAmbient(room.project.cover_url);
@@ -309,7 +312,7 @@
       r.classList.add('is-arriving');
       setTimeout(() => r.classList.remove('is-arriving'), 1400);
     }
-    schedulePoll();
+    // comments are off: no polling
   }
 
   function totalMinutes() {
@@ -324,7 +327,7 @@
 
     paintTitle(p.title);
     $('topbar-title').textContent = p.title;
-    $('room-artist').textContent = p.artist || '';
+    $('room-artist').textContent = t('player.by');   // "Mixed & mastered by Ocompos"
     [...document.querySelectorAll('.head > *')].forEach((n, i) => n.style.setProperty('--d', i));
 
 
@@ -337,8 +340,6 @@
       mins ? fill('listen.minutes', { m: mins }) : '',
     ].filter(Boolean).join(' · ');
 
-    $('about-text').textContent = fill('listen.about', { artist: p.artist || p.title });
-    measureAbout();
 
     $('owner-note').hidden = !room.listener.is_owner;
     $('not-you').textContent = fill('listen.notYou', { name: room.listener.name });
@@ -369,7 +370,11 @@
       const text = el('span', 'track-text');
       text.append(el('span', 'track-title', tr.title), el('span', 'track-sub'));
       main.append(idx, text);
-      main.addEventListener('click', () => (i === current ? toggle() : play(i)));
+      // A tap plays the song and opens the player, so nobody has to hunt for it.
+      main.addEventListener('click', () => {
+        if (i !== current || audio.paused) play(i);
+        openSheet();
+      });
 
       const more = el('button', 'track-more');
       more.type = 'button';
@@ -396,7 +401,13 @@
       const h = icon('i-heart', 'icon saved');
       sub.append(h);
     }
-    const cc = room.comments.filter((c) => c.track_id === tr.id).length;
+    if (queue.includes(tr.id)) {
+      const q = icon('i-queue', 'icon queued');
+      q.setAttribute('aria-label', t('listen.queue.inQueue'));
+      q.setAttribute('role', 'img');
+      sub.append(q);
+    }
+    const cc = 0;   // comments are off
     if (cc) {
       const note = el('span', 'note');
       note.append(icon('i-comment'), String(cc));
@@ -428,6 +439,7 @@
     art.replaceChildren();
     if (room.project.cover_url) art.append(coverImg(room.project.cover_url));
     paintMenuSave(tr);
+    $('menu-queue-label').textContent = t(queue.includes(tr.id) ? 'listen.queue.remove' : 'listen.queue.add');
     $('menu-download').hidden = !room.project.downloads_enabled;
     if (menu.showModal) menu.showModal(); else menu.setAttribute('open', '');
   }
@@ -448,6 +460,11 @@
     toggleSave(tr, null);
     closeMenu();
   });
+  $('menu-queue').addEventListener('click', () => {
+    const tr = room.tracks[menuFor];
+    closeMenu();
+    if (tr) toggleQueue(tr);
+  });
   $('menu-comment').addEventListener('click', () => {
     const tr = room.tracks[menuFor];
     menuReturn = null;
@@ -460,23 +477,6 @@
     if (tr) download(tr, $('menu-download'));
   });
 
-  // "MORE" only when the description is actually cut off.
-  function measureAbout() {
-    const box = $('about'), more = $('about-more');
-    const open = box.classList.contains('is-open');
-    more.textContent = t(open ? 'listen.less' : 'listen.more');
-    more.setAttribute('aria-expanded', String(open));
-    if (open) { more.hidden = false; return; }
-    requestAnimationFrame(() => {
-      const txt = $('about-text');
-      more.hidden = txt.scrollHeight <= txt.clientHeight + 2;
-    });
-  }
-  $('about-more').addEventListener('click', () => {
-    $('about').classList.toggle('is-open');
-    measureAbout();
-  });
-  if ('ResizeObserver' in window) new ResizeObserver(() => { if (room) measureAbout(); }).observe($('about-text'));
 
   // "With Carty": a short leading word in steel, the rest in white, same face.
   function paintTitle(title) {
@@ -773,6 +773,7 @@
   function play(i, at) {
     const tr = room && room.tracks[i];
     if (!tr || !tr.url) return;
+    if (queue.includes(tr.id)) { queue = queue.filter((id) => id !== tr.id); saveQueue(); }
     if (i !== current) {
       current = i;
       audio.src = tr.url;
@@ -793,11 +794,13 @@
   }
 
   function toggle() {
-    if (current < 0) return play(order[0] ?? 0);
+    if (current < 0) return play(queue.length ? indexOfId(queue[0]) : order[0] ?? 0);
     if (audio.paused) play(current); else audio.pause();
   }
 
+  const indexOfId = (id) => room.tracks.findIndex((tr) => tr.id === id);
   const nextIndex = (d) => {
+    if (d > 0 && queue.length) { const q = indexOfId(queue[0]); if (q >= 0) return q; }
     const pos = order.indexOf(current);
     const n = order[pos + d];
     return n === undefined ? -1 : n;
@@ -908,6 +911,7 @@
     paintTrackStates();
     paintProgress();
     paintMarks();
+    if (sheet.classList.contains('is-list')) renderQueue();
     updateSheetComment();
   }
 
@@ -930,7 +934,7 @@
     box.replaceChildren();
     const tr = room && room.tracks[current];
     const d = isFinite(audio.duration) && audio.duration > 0 ? audio.duration : tr && tr.duration_s;
-    if (!tr || !d) return;
+    if (!tr || !d || true) return;   // comments are off: no markers
     room.comments.filter((c) => c.track_id === tr.id && c.at_seconds != null && c.at_seconds <= d).forEach((c) => {
       const m = el('i');
       m.style.left = (c.at_seconds / d * 100).toFixed(2) + '%';
@@ -1013,6 +1017,67 @@
   }
 
   // ------------------------------------------------------------------------
+  // Queue: the listener lines songs up; it plays them next and remembers them
+  // on this device. Each add is reported, so Studio shows what people want.
+  // ------------------------------------------------------------------------
+  function saveQueue() {
+    store.set(QUEUE_KEY, queue);
+    if (room) { room.tracks.forEach((tr, i) => { if (rows[i]) paintSub(rows[i], tr); }); renderQueue(); renderPlayer(); }
+  }
+  function toggleQueue(tr) {
+    const had = queue.includes(tr.id);
+    queue = had ? queue.filter((id) => id !== tr.id) : [...queue, tr.id];
+    saveQueue();
+    toast(t(had ? 'listen.queue.removed' : 'listen.queue.added'));
+    if (!had) api('event', { token, type: 'queue', track_id: tr.id }).catch((err) => { if (err.status === 401) sessionLost(); });
+  }
+
+  function queueRow(i, opts) {
+    const tr = room.tracks[i];
+    const li = el('li', 'q-item' + (i === current ? ' is-current' : ''));
+    const main = el('button', 'q-main');
+    main.type = 'button';
+    main.setAttribute('aria-label', fill('listen.playTrack', { title: tr.title }));
+    const art = el('span', 'q-art');
+    if (room.project.cover_url) art.append(coverImg(room.project.cover_url));
+    const txt = el('span', 'q-text');
+    txt.append(el('span', 'q-title', tr.title), el('span', 'q-sub', tr.duration_s ? fmtTime(tr.duration_s) : ''));
+    main.append(art, txt);
+    main.addEventListener('click', () => play(i));
+    li.append(main);
+    if (opts.action) {
+      const b = el('button', 'q-act');
+      b.type = 'button';
+      const inQ = queue.includes(tr.id);
+      b.append(icon(opts.action === 'remove' ? 'i-close' : 'i-queue'));
+      b.classList.toggle('is-on', opts.action === 'add' && inQ);
+      b.setAttribute('aria-label', fill(opts.action === 'remove' || inQ ? 'listen.queue.removeT' : 'listen.queue.addT', { title: tr.title }));
+      b.addEventListener('click', () => toggleQueue(tr));
+      li.append(b);
+    }
+    return li;
+  }
+
+  function renderQueue() {
+    if (!room) return;
+    const mine = $('q-mine');
+    mine.replaceChildren(...queue.map((id) => indexOfId(id)).filter((i) => i >= 0).map((i) => queueRow(i, { action: 'remove' })));
+    $('q-empty').hidden = queue.length > 0;
+    $('q-clear').hidden = queue.length === 0;
+    $('q-next-title').textContent = fill('listen.queue.next', { project: room.project.title });
+    // The whole project in play order, the current song marked: tap to play, + to line up
+    $('q-next').replaceChildren(...order.map((i) => queueRow(i, { action: i === current ? null : 'add' })));
+  }
+  $('q-clear').addEventListener('click', () => { queue = []; saveQueue(); toast(t('listen.queue.cleared')); });
+
+  function setListMode(on) {
+    sheet.classList.toggle('is-list', on);
+    $('sheet-queue').hidden = !on;
+    $('sheet-list').setAttribute('aria-pressed', String(on));
+    if (on) { renderQueue(); $('sheet-queue').scrollTop = 0; }
+  }
+
+  // ------------------------------------------------------------------------
   // Now playing sheet
   // ------------------------------------------------------------------------
   const sheet = $('sheet');
@@ -1023,8 +1088,11 @@
     [$('main'), $('dock'), document.querySelector('.topbar')].forEach((n) => { if (n) n.inert = on; });
   }
 
+  let sheetHistory = false;     // our history entry is on top while the sheet is open
   function openSheet() {
     if (current < 0) return;
+    if (!sheet.hidden && sheet.classList.contains('is-open')) return;
+    if (!sheetHistory) { try { history.pushState({ sheet: 1 }, ''); sheetHistory = true; } catch (e) { /* ok */ } }
     clearTimeout(sheetTimer);
     sheet.hidden = false;
     document.body.classList.add('is-locked');
@@ -1035,26 +1103,23 @@
     setTimeout(() => $('sheet-close').focus({ preventScroll: true }), 80);
   }
 
-  function closeSheet(instant) {
+  function closeSheet(instant, fromHistory) {
     if (sheet.hidden) return;
+    if (sheetHistory && !fromHistory) { sheetHistory = false; try { history.back(); } catch (e) { /* ok */ } }
+    if (fromHistory) sheetHistory = false;
     sheet.classList.remove('is-open');
     document.body.classList.remove('is-locked');
     setBackgroundInert(false);
     clearTimeout(sheetTimer);
-    sheetTimer = setTimeout(() => { sheet.hidden = true; }, instant || reduced.matches ? 0 : 560);
+    sheetTimer = setTimeout(() => { sheet.hidden = true; setListMode(false); }, instant || reduced.matches ? 0 : 560);
   }
+  addEventListener('popstate', () => { if (sheetHistory) closeSheet(false, true); });
 
   $('dock-open').addEventListener('click', openSheet);
   $('sheet-close').addEventListener('click', () => { closeSheet(); $('dock-open').focus({ preventScroll: true }); });
   $('sheet-more').addEventListener('click', () => { if (current >= 0) openMenu(current, $('sheet-more')); });
   $('sheet-shuffle').addEventListener('click', () => { if (room) setShuffle(!shuffled); });
-  $('sheet-list').addEventListener('click', () => {
-    closeSheet();
-    setTimeout(() => {
-      const row = rows[current] || $('tracklist');
-      row.scrollIntoView({ behavior: reduced.matches ? 'auto' : 'smooth', block: 'center' });
-    }, reduced.matches ? 0 : 300);
-  });
+  $('sheet-list').addEventListener('click', () => setListMode(!sheet.classList.contains('is-list')));
   $('sheet-comment').addEventListener('click', () => {
     const tr = room && room.tracks[current];
     if (!tr) return;
@@ -1065,7 +1130,7 @@
   // Swipe down on the sheet's artwork / header to close it.
   let touchY = null;
   sheet.addEventListener('touchstart', (e) => {
-    if (e.target.closest('.seek, .sheet-tools, .transport')) return;
+    if (e.target.closest('.seek, .sheet-tools, .transport, .sheet-queue')) return;
     touchY = e.touches[0].clientY;
   }, { passive: true });
   sheet.addEventListener('touchend', (e) => {

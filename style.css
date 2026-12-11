@@ -2888,7 +2888,7 @@ html.hero-off .hero-logo-wrap::after { animation-play-state: paused; }
   position: relative;
   display: block;
   width: 100%;
-  aspect-ratio: 1 / 1.12;
+  aspect-ratio: 1 / 1;   /* square, like the covers: the artwork shows whole */
   padding: 0;
   overflow: hidden;
   border-radius: var(--radius-2xl);
@@ -3782,3 +3782,33 @@ html.logo-handoff:has(.mobile-nav.open) header .logo-pill { opacity: 1; translat
   .wa-dock .btn-badge { width: 36px; height: 36px; background: #0b0b0e; color: #fff; }
   .wa-dock .btn-badge svg { width: 16px; height: 16px; }
 }
+
+/* SELECTED WORK — waveform progress. The track's own shape; played bars turn
+   chrome; at the playhead the bars swell and glow with the music (script.js
+   sets --k per bar from the track's loudness). The range input lies on top,
+   invisible, so tap, drag and keyboard seek as before. */
+.player-bar .pwave {
+  grid-row: 1; grid-column: 1 / -1;
+  display: flex; align-items: center; gap: 2px;
+  height: 48px; width: 100%;
+  pointer-events: none;
+}
+.pwave i {
+  flex: 1 1 0; min-width: 0;
+  height: calc(var(--h, 0.3) * 100%);
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.16);
+  transform: scaleY(calc(0.85 + var(--k, 0) * 0.55));
+  transition: background-color 0.25s ease;
+}
+.pwave i.is-played {
+  background: linear-gradient(to bottom, #f4f6fa, var(--chrome-hi, #c9cfd9) 55%, #8d94a1);
+  box-shadow: 0 0 calc(var(--k, 0) * 14px) rgba(220, 228, 245, calc(var(--k, 0) * 0.6));
+}
+.player-bar .seek {
+  position: relative; z-index: 1;
+  height: 48px; margin-bottom: 0; opacity: 0;
+}
+.player-bar .seek:focus-visible { opacity: 1; }
+.player-bar .seek:focus-visible::-webkit-slider-runnable-track { background: transparent; }
+@media (max-width: 480px) { .pwave { gap: 2px; } .pwave i { border-radius: 1.5px; } }
