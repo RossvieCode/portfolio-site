@@ -117,8 +117,10 @@
   };
   // Smooth swap between views where the browser can.
   const transition = (fn) => {
-    if (document.startViewTransition && !reduced.matches) document.startViewTransition(fn);
-    else fn();
+    if (!document.startViewTransition || reduced.matches) return fn();
+    // A skipped transition (tab hidden, layout busy) still runs fn: just keep its promises quiet
+    const vt = document.startViewTransition(fn);
+    [vt.ready, vt.finished, vt.updateCallbackDone].forEach((pr) => pr && pr.catch(() => {}));
   };
 
   let toastTimer;
@@ -811,9 +813,59 @@
       .finally(() => { setTimeout(() => { refreshing = null; }, 30000); });
   });
 
-  function setMediaSession(tr) {
+  // Lock-screen artwork for a project without a cover: its title, drawn like the
+  // big title on the page ("WITH" in steel, "CARTY" in white). Only for the phone's
+  // Now Playing; the page itself stays as it is.
+  let titleArt = null;          // { title, url }
+  async function titleArtwork(title) {
+    if (titleArt && titleArt.title === title) return titleArt.url;
+    const S = 1024, c = document.createElement('canvas');
+    c.width = c.height = S;
+    const g = c.getContext('2d');
+    if (!g) return '';
+    try { await document.fonts.load('700 200px "Big Shoulders Display"'); } catch (e) { /* fallback face */ }
+    g.fillStyle = '#09090b';
+    g.fillRect(0, 0, S, S);
+    const glow = g.createRadialGradient(S * 0.82, S * 0.05, 0, S * 0.82, S * 0.05, S * 0.75);
+    glow.addColorStop(0, 'rgba(255,255,255,0.10)');
+    glow.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = glow;
+    g.fillRect(0, 0, S, S);
+    const m = /^(\S{1,5})\s+(.+)$/.exec(title.trim());
+    const lines = (m ? [m[1], m[2]] : [title.trim()]).map((x) => x.toUpperCase());
+    const pad = S * 0.11, maxW = S - pad * 2;
+    const font = (px) => '700 ' + px + 'px "Big Shoulders Display", "Arial Narrow", sans-serif';
+    let px = 400;
+    g.font = font(px);
+    const widest = Math.max(...lines.map((l) => g.measureText(l).width));
+    px = Math.min(px, Math.floor(px * maxW / widest), Math.floor((S - pad * 2) / (lines.length * 0.9)));
+    g.font = font(px);
+    g.textBaseline = 'alphabetic';
+    const lh = px * 0.88, top = (S - lh * lines.length) / 2;
+    lines.forEach((l, i) => {
+      const y = top + lh * (i + 1) - px * 0.1;
+      if (lines.length > 1 && i === 0) {
+        const steel = g.createLinearGradient(0, y - px * 0.75, 0, y);
+        steel.addColorStop(0, '#9aa1ab');
+        steel.addColorStop(1, '#7c838e');
+        g.fillStyle = steel;
+      } else g.fillStyle = '#f4f5f7';
+      g.fillText(l, pad, y);
+    });
+    let url = '';
+    try { url = c.toDataURL('image/jpeg', 0.92); } catch (e) { /* no artwork */ }
+    titleArt = { title, url };
+    return url;
+  }
+
+  async function setMediaSession(tr) {
     if (!('mediaSession' in navigator) || !tr) return;
-    const art = room.project.cover_url ? [{ src: room.project.cover_url, sizes: '1200x1200' }] : [];
+    let art = [];
+    if (room.project.cover_url) art = [{ src: room.project.cover_url, sizes: '1200x1200' }];
+    else {
+      const url = await titleArtwork(room.project.title || '');
+      if (url) art = [{ src: url, sizes: '1024x1024', type: 'image/jpeg' }];
+    }
     try {
       navigator.mediaSession.metadata = new MediaMetadata({
         title: tr.title, artist: artistOf(tr), album: room.project.title, artwork: art,
