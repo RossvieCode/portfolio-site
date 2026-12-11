@@ -131,8 +131,10 @@
             </span>
             <span class="btn-label" id="play-all-label"></span>
           </button>
-          <!-- Same width as shuffle, so Play sits centred between the two sides -->
-          <span class="head-spacer" aria-hidden="true"></span>
+          <!-- Reorder: same size as shuffle, so Play sits centred between the two -->
+          <button class="round-btn" type="button" id="reorder-btn" aria-pressed="false" data-i18n-attr="aria-label:listen.reorder,title:listen.reorder">
+            <svg class="icon" aria-hidden="true"><use href="#i-sort" /></svg>
+          </button>
         </div>
 
       </div>
@@ -140,13 +142,10 @@
       <p class="owner-note" id="owner-note" data-i18n="listen.ownerPreview" hidden>Aperçu propriétaire : tes écoutes ne sont pas comptées.</p>
 
       <!-- The listener's own order: drag the songs they like most to the top -->
-      <div class="list-tools">
-        <p class="reorder-hint" id="reorder-hint" data-i18n="listen.reorder.hint" hidden>Drag to put your favourites first</p>
-        <button class="list-btn" type="button" id="reorder-reset" data-i18n="listen.reorder.reset" hidden>Original order</button>
-        <button class="list-btn" type="button" id="reorder-btn" aria-pressed="false">
-          <svg class="icon" aria-hidden="true"><use href="#i-sort" /></svg>
-          <span id="reorder-label" data-i18n="listen.reorder">Reorder</span>
-        </button>
+      <div class="list-tools" id="list-tools" hidden>
+        <p class="reorder-hint" data-i18n="listen.reorder.hint">Drag to put your favourites first</p>
+        <button class="list-btn" type="button" id="reorder-reset" data-i18n="listen.reorder.reset">Original order</button>
+        <button class="list-btn list-btn--done" type="button" id="reorder-done" data-i18n="listen.reorder.done">Done</button>
       </div>
       <p class="sr-only" id="reorder-live" aria-live="polite"></p>
 

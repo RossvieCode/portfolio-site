@@ -346,7 +346,6 @@
     $('not-you').textContent = fill('listen.notYou', { name: room.listener.name });
     $('contact-wa').href = 'https://wa.me/250791207108?text=' + encodeURIComponent(fill('listen.wa.msg', { project: p.title }));
     $('shuffle-btn').setAttribute('aria-pressed', String(shuffled));
-    $('reorder-label').textContent = t(reordering ? 'listen.reorder.done' : 'listen.reorder');
     if (order.length !== n) order = baseOrder();
 
     renderTracks();
@@ -441,9 +440,7 @@
     const list = $('tracklist');
     list.classList.toggle('is-reordering', on);
     $('reorder-btn').setAttribute('aria-pressed', String(on));
-    $('reorder-label').textContent = t(on ? 'listen.reorder.done' : 'listen.reorder');
-    $('reorder-hint').hidden = !on;
-    $('reorder-reset').hidden = !on;
+    $('list-tools').hidden = !on;
     if (on) { orderBefore = baseOrder().join(','); return; }
     mine = [...list.children].map((li) => li.dataset.id);
     store.set(ORDER_KEY, mine);
@@ -456,6 +453,7 @@
     }
   }
   $('reorder-btn').addEventListener('click', () => setReordering(!reordering));
+  $('reorder-done').addEventListener('click', () => { setReordering(false); $('reorder-btn').focus({ preventScroll: true }); });
   $('reorder-reset').addEventListener('click', () => {
     const list = $('tracklist');
     room.tracks.forEach((_, i) => list.append(rows[i]));
