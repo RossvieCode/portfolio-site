@@ -2341,7 +2341,12 @@ html::after {
   color: var(--text-secondary);
 }
 
-/* The signal runs the chain once, when the list scrolls in. */
+/* The signal runs the chain on a loop while the list is on screen. */
+.chain-dot,
+.chain-step h3,
+.chain-step::after {
+  animation-iteration-count: infinite !important;
+}
 .chain.active .chain-dot,
 .chain.active .chain-step h3,
 .chain.active .chain-step::after {
@@ -2401,15 +2406,17 @@ html::after {
   19%, 100% { background-position: 167% 0; opacity: 0; }
 }
 
-/* A stage lights as the signal arrives, then settles back. */
+/* A stage lights as the signal arrives, holds, then settles back before the next pass. */
 @keyframes chain-word {
-  0%, 2%    { color: var(--text-secondary); }
-  6%, 100%  { color: var(--text-primary); }
+  0%, 2%     { color: var(--text-secondary); }
+  6%, 55%    { color: var(--text-primary); }
+  80%, 100%  { color: var(--text-secondary); }
 }
 
 @keyframes chain-dot {
-  0%, 2%    { background: var(--ink-400); }
-  6%, 100%  { background: var(--signal-bright); }
+  0%, 2%     { background: var(--ink-400); }
+  6%, 55%    { background: var(--signal-bright); }
+  80%, 100%  { background: var(--ink-400); }
 }
 
 @media (prefers-reduced-motion: reduce) {

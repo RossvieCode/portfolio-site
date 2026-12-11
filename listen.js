@@ -326,7 +326,6 @@
     document.title = p.title + ' · Ocompos';
 
     paintTitle(p.title);
-    $('topbar-title').textContent = p.title;
     $('room-artist').textContent = t('player.by');   // "Mixed & mastered by Ocompos"
     [...document.querySelectorAll('.head > *')].forEach((n, i) => n.style.setProperty('--d', i));
 

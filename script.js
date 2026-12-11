@@ -102,13 +102,11 @@ if (hamburger && mobileNav) {
 // ============================================
 if (hasGsap) document.documentElement.classList.add('gsap-ready');
 
-// The chain's signal runs once, when the list is well into view (CSS waits
-// for .active). Its own observer, so it starts with or without GSAP.
+// The chain's signal loops while the list is well into view (CSS waits for
+// .active) and pauses off screen. Its own observer, so it runs with or without GSAP.
 document.querySelectorAll('.chain').forEach(chain => {
   const io = new IntersectionObserver(([entry]) => {
-    if (!entry.isIntersecting) return;
-    chain.classList.add('active');
-    io.disconnect();
+    chain.classList.toggle('active', entry.isIntersecting);
   }, { rootMargin: '0px 0px -25% 0px' });
   io.observe(chain);
 });
