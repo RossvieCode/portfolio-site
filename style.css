@@ -3830,3 +3830,11 @@ html.logo-handoff:has(.mobile-nav.open) header .logo-pill { opacity: 1; translat
 .player-bar .seek:focus-visible { opacity: 1; }
 .player-bar .seek:focus-visible::-webkit-slider-runnable-track { background: transparent; }
 @media (max-width: 480px) { .pwave { gap: 2px; } .pwave i { border-radius: 1.5px; } }
+
+/* ==========================================================================
+   HEADER ON SCROLL-UP — no dark band and no progress hairline: the logo and
+   the menu float straight over the page (the logo keeps its own shadow).
+   ========================================================================== */
+header::before, header.is-floating::before { display: none; }
+.progress { display: none; }
+.logo-pill img { filter: brightness(1.7) contrast(1.1) drop-shadow(0 2px 6px rgba(0, 0, 0, 0.85)); }

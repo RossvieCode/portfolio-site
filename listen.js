@@ -171,14 +171,28 @@
   const topbar = $('topbar');
   function setSolid(on) { topbar.classList.toggle('is-solid', on); }
   let solidQueued = false;
+  let lastSp = -1;
+  // The masthead's slow loops (smoke, light, glow) stop while it is off screen
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(([e]) => e.target.classList.toggle('is-off', !e.isIntersecting))
+      .observe($('masthead'));
+  }
   window.addEventListener('scroll', () => {
     if (solidQueued) return;
     solidQueued = true;
     requestAnimationFrame(() => {
       solidQueued = false;
       if (!$('room').hidden) setSolid($('room-title').getBoundingClientRect().bottom < topbar.offsetHeight);
-      // Smoke and light ease away over the first 420px of scroll
-      if (!$('room').hidden) $('masthead').style.setProperty('--sp', Math.min(1, window.scrollY / 420).toFixed(3));
+      // Smoke and light ease away over the first 420px of scroll: opacity and
+      // transform on the stage only (no style change cascading into the smoke)
+      if (!$('room').hidden) {
+        const sp = Math.min(1, window.scrollY / 420);
+        if (sp !== lastSp) {
+          lastSp = sp;
+          const stage = document.querySelector('#masthead .stage');
+          if (stage) { stage.style.opacity = String(1 - sp * 0.85); stage.style.transform = 'translate3d(0,' + (-48 * sp).toFixed(1) + 'px,0)'; }
+        }
+      }
     });
   }, { passive: true });
 
