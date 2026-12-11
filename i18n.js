@@ -72,12 +72,13 @@
       'chain.master.h': 'Master',
       'chain.master.p': 'Loud on any speaker',
       'chain.release.h': 'Release',
-      'chain.release.p': 'Spotify, Apple Music, YouTube',
+      'chain.release.p': 'All platforms',
 
       'collab.title': 'they <span class="purple-italic">trusted me.</span>',
 
       'about.title': 'about me',
-      'about.body': 'I’m Ocompos, a sound engineer working with rap and urban artists. My job is simple: make your record sound like the version you hear in your head. Clear vocals, weight in the low end, and a master that holds up next to anything on your playlist. Every session starts with listening to you: your references, your energy, your story.',
+      'about.body': 'I’m Ocompos, an independent sound engineer driven by the art of sound. I work across genres, shaping frequencies, textures, and dynamics to bring every record to life.',
+      'about.tag': 'Every sound has a story.',
 
       'contact.title': 'ready to sound finished?',
       'contact.lead': 'Tell me about your project. Recording, mixing or mastering, it all starts with one message.',
@@ -259,12 +260,13 @@
       'chain.master.h': 'Master',
       'chain.master.p': 'Puissant sur toutes les enceintes',
       'chain.release.h': 'Sortie',
-      'chain.release.p': 'Spotify, Apple Music, YouTube',
+      'chain.release.p': 'Toutes les plateformes',
 
       'collab.title': 'ils m’ont fait <span class="purple-italic">confiance.</span>',
 
       'about.title': 'qui suis-je ?',
-      'about.body': 'Je suis Ocompos, ingénieur du son au service des artistes rap et urbains. Mon rôle est simple : faire sonner ton morceau comme la version que tu entends dans ta tête. Une voix claire, du poids dans les basses, et un master qui tient face à n’importe quel titre de ta playlist. Chaque session commence par l’écoute : tes références, ton énergie, ton histoire.',
+      'about.body': 'Je suis Ocompos, ingénieur du son indépendant, animé par l’art du son. Je travaille tous les genres, en façonnant les fréquences, les textures et la dynamique pour donner vie à chaque morceau.',
+      'about.tag': 'Chaque son a une histoire.',
 
       'contact.title': 'prêt à finaliser ton son ?',
       'contact.lead': 'Parle-moi de ton projet. Enregistrement, mix ou mastering : tout commence par un message.',

@@ -368,10 +368,9 @@
       const text = el('span', 'track-text');
       text.append(el('span', 'track-title', tr.title), el('span', 'track-sub'));
       main.append(idx, text);
-      // A tap plays the song and opens the player, so nobody has to hunt for it.
+      // A tap plays the song (the playing one pauses or resumes); the player opens from the bar below
       main.addEventListener('click', () => {
-        if (i !== current || audio.paused) play(i);
-        openSheet();
+        if (i !== current) play(i); else toggle();
       });
 
       const more = el('button', 'track-more');

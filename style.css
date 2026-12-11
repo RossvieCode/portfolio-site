@@ -1306,6 +1306,14 @@ section {
   line-height: 1.75;
   color: var(--text-secondary);
 }
+/* The closing line, set apart in white */
+.about-text { margin-bottom: 0; }
+.about-tag {
+  margin: 0;
+  font-size: clamp(1.1rem, 1.8vw, 1.3rem);
+  font-weight: 600;
+  color: var(--text-primary);
+}
 
 /* ==========================================================================
    CONTACT
