@@ -642,13 +642,6 @@ html[data-lang="en"] .lang-toggle::before { transform: translateX(100%); }
   will-change: scale, translate;
 }
 .sheet[data-state="playing"] .sheet-art img { transform: none; }
-.art-shine {
-  position: absolute; pointer-events: none; z-index: 1; top: -20%; bottom: -20%; left: 0; width: 55%;
-  background: linear-gradient(100deg, transparent 22%, rgba(255, 255, 255, 0.45) 42%, rgba(255, 255, 255, 0.95) 50%, rgba(255, 255, 255, 0.45) 58%, transparent 78%);
-  mix-blend-mode: overlay;             /* lights the metal, leaves the dark untouched */
-  transform: translateX(-120%) skewX(-12deg);
-  animation: art-shine 9s cubic-bezier(0.45, 0, 0.25, 1) 1.2s infinite paused;
-}
 
 /* Storm sky: the whole player background.
    Back to front: night gradient, lit mist, lightning, dark cloud banks, sheet flash, shade. */
@@ -715,7 +708,6 @@ html[data-lang="en"] .lang-toggle::before { transform: translateX(100%); }
 }
 
 .sheet[data-state="playing"] .sheet-art img,
-.sheet[data-state="playing"] .art-shine,
 .sheet[data-state="playing"] .sky > i { animation-play-state: running; }
 
 /* One storm clock for the whole player (12s, all layers share it): each strike owns
@@ -755,10 +747,6 @@ html[data-lang="en"] .lang-toggle::before { transform: translateX(100%); }
   from { scale: 1; translate: 0 0; }
   50%  { scale: 1.1; translate: -1.5% 2%; }
   to   { scale: 1.16; translate: 1.5% -1%; }
-}
-@keyframes art-shine {
-  0%       { transform: translateX(-120%) skewX(-12deg); }
-  38%, 100% { transform: translateX(260%) skewX(-12deg); }
 }
 @keyframes sky-drift {
   from { transform: translate3d(0, 0, 0); }
@@ -856,7 +844,6 @@ html[data-lang="en"] .lang-toggle::before { transform: translateX(100%); }
   .sheet-art img { transform: none; animation: none; }
   .sky > i { animation: none; }
   .sky-bolt, .sky-flash { display: none; }
-  .art-shine { display: none; }
   .room.is-arriving .track, .code-cell.is-filled { animation: none; }
   .code.is-shake { animation: none; }
   .track.is-current.is-playing .eq i { animation: none; height: 70%; }
