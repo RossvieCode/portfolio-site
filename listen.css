@@ -1121,21 +1121,30 @@ button.stamp::before { content: ''; position: absolute; inset: -10px -6px; }
    ========================================================================== */
 /* A clear way back: round chevron top left (swipe down and the back gesture work too).
    The brand moves to the centre; a small grab bar says "this slides down". */
-.sheet-back {
-  position: absolute; z-index: 4; left: 14px; top: max(8px, env(safe-area-inset-top));
-  display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
-  color: #fff; background: rgba(20, 20, 24, 0.55); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
-  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
-  transition: transform 0.2s var(--ease-out), background-color 0.2s ease;
+/* The handle: a lit pill at the top centre that closes the player. Pressed, its
+   two halves bend into a downward chevron, saying where the player goes. */
+.sheet-handle {
+  position: absolute; z-index: 4; left: 50%; top: max(2px, calc(env(safe-area-inset-top) - 6px));
+  transform: translateX(-50%);
+  display: grid; place-items: center; width: 96px; height: 40px; border-radius: 20px;
+  -webkit-tap-highlight-color: transparent;
 }
-.sheet-back .icon { width: 26px; height: 26px; }
-.sheet-back:hover { background: rgba(40, 40, 46, 0.7); }
-.sheet-back:active { transform: scale(0.9); }
-.sheet-back:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-.sheet-grabbar {
-  position: absolute; z-index: 3; left: 50%; top: max(4px, calc(env(safe-area-inset-top) - 4px));
-  width: 36px; height: 4px; margin-left: -18px; border-radius: 4px; background: rgba(255, 255, 255, 0.35);
+.sheet-handle-bar { display: flex; filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.2)) drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.5)); }   /* one shadow for both halves, so no seam */
+.sheet-handle-bar i {
+  display: block; width: 24px; height: 5px; background: rgba(255, 255, 255, 0.62);
+  transition: transform 0.28s var(--ease-out), background-color 0.2s ease;
 }
+.sheet-handle-bar i:first-child { border-radius: 5px 0 0 5px; transform-origin: right center; }
+.sheet-handle-bar i:last-child { border-radius: 0 5px 5px 0; transform-origin: left center; margin-left: -0.5px; }
+.sheet-handle:hover .sheet-handle-bar i { background: rgba(255, 255, 255, 0.85); }
+.sheet-handle:hover .sheet-handle-bar i:first-child,
+.sheet-handle:active .sheet-handle-bar i:first-child { transform: rotate(14deg); }
+.sheet-handle:hover .sheet-handle-bar i:last-child,
+.sheet-handle:active .sheet-handle-bar i:last-child { transform: rotate(-14deg); }
+.sheet-handle:active .sheet-handle-bar i { background: #fff; }
+.sheet-handle:focus-visible { outline: none; }
+.sheet-handle:focus-visible .sheet-handle-bar i { background: #fff; box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.22); }
+@media (prefers-reduced-motion: reduce) { .sheet-handle-bar i { transition: none; } }
 
 /* The list button is a toggle now */
 .tool-btn#sheet-list[aria-pressed="true"] { color: var(--ground); background: rgba(255, 255, 255, 0.85); }

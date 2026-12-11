@@ -23,7 +23,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous">
   <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="listen.css?v=20261211c">
+  <link rel="stylesheet" href="listen.css?v=20261211d">
 </head>
 
 <body>
@@ -217,10 +217,9 @@
       <i class="sky-flash"></i>
     </div>
     <div class="sheet-inner">
-      <!-- Back to the project: a clear chevron top left; swiping down and the phone's back gesture do the same -->
-      <span class="sheet-grabbar" aria-hidden="true"></span>
-      <button class="sheet-back" type="button" id="sheet-close" data-i18n-attr="aria-label:listen.closePlayer">
-        <svg class="icon" aria-hidden="true"><use href="#i-down" /></svg>
+      <!-- The handle at the top closes the player: tap it, swipe down, or use the phone's back gesture -->
+      <button class="sheet-handle" type="button" id="sheet-close" data-i18n-attr="aria-label:listen.closePlayer">
+        <span class="sheet-handle-bar" aria-hidden="true"><i></i><i></i></span>
       </button>
 
       <div class="sheet-art" id="sheet-art"></div>
@@ -309,10 +308,10 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="i18n.js?v=20261211c"></script>
-  <script src="supabase-config.js?v=20261211c"></script>
+  <script src="i18n.js?v=20261211d"></script>
+  <script src="supabase-config.js?v=20261211d"></script>
   <!-- ?v= changes with every release, so a phone never pairs a new page with an old cached script -->
-  <script src="listen.js?v=20261211c"></script>
+  <script src="listen.js?v=20261211d"></script>
 </body>
 
 </html>
