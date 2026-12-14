@@ -633,7 +633,9 @@ html[data-lang="en"] .lang-toggle::before { transform: translateX(100%); }
   display: flex; flex-direction: column;
   padding: max(10px, env(safe-area-inset-top)) 26px calc(18px + var(--safe-b));
   overflow-y: auto;
+  scrollbar-width: none;            /* still scrolls on very short windows, but no bar beside the player */
 }
+.sheet-inner::-webkit-scrollbar { display: none; }
 /* The grab handle is the close control, floating over the artwork */
 .sheet-grab {
   position: absolute; z-index: 2; left: 50%; top: max(8px, env(safe-area-inset-top));
@@ -782,7 +784,9 @@ html[data-lang="en"] .lang-toggle::before { transform: translateX(100%); }
 /* Wider screens: the emblem keeps a sensible size, still floating in the storm */
 @media (min-width: 600px) {
   .sheet-art {
-    align-self: center; width: min(100%, 44vh); height: auto; aspect-ratio: 1; margin: clamp(56px, 8vh, 80px) 0 0;
+    /* The emblem gives way to the controls (~430px tall) so the player fits the window without scrolling */
+    align-self: center; width: min(100%, 44vh, max(160px, 100vh - 430px), max(160px, 100dvh - 430px));
+    height: auto; aspect-ratio: 1; margin: clamp(56px, 8vh, 80px) 0 0;
   }
 }
 
